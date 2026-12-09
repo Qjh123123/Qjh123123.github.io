@@ -28,10 +28,10 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 }
 
 /**
- * Pure 3D geometric elliptical edge-feather attribute (immune to UV seams or scan pinholes).
- * Keeps 100% full solidity across the entire face (eyes, brows, nose, cheeks, lips),
- * while smoothly dissolving the ragged top-hair scan cutoff, behind-ear edges, and chin base
- * into the dark #05070a studio void so the sculpture merges organically with the background.
+ * Smooth 3D geometric feather tailored to the cleaned full-crown MH head mesh.
+ * Preserves the full rounded hair crown, ears, and sculpted facial features,
+ * while softly dissolving the bottom neck edge and back-of-head scan boundary
+ * into the dark #05070a studio void.
  */
 function attachGeometricEdgeFeather(
   geometry: THREE.BufferGeometry,
@@ -47,25 +47,19 @@ function attachGeometricEdgeFeather(
     const ny = (posAttr.getY(i) - vCenter.y) / normDiv
     const nz = (posAttr.getZ(i) - vCenter.z) / normDiv
 
-    // 1. Soft top-hair scan cutoff feather (y from +0.26 -> +0.47 fades 1.0 -> 0.0)
-    const topFade = 1.0 - smoothstep(0.24, 0.46, ny)
+    // 1. Preserve full rounded hair crown; only whisper-soften extreme top-back fringe
+    const topFade = 1.0 - smoothstep(0.41, 0.51, ny) * 0.45
 
-    // 2. Soft bottom chin/neck edge feather (y from -0.34 -> -0.49 fades 1.0 -> 0.0)
-    const bottomFade = smoothstep(-0.49, -0.32, ny)
+    // 2. Smooth RigX-style bottom neck/jaw fade into obsidian void
+    const bottomFade = smoothstep(-0.50, -0.34, ny)
 
-    // 3. Soft side/ear silhouette feather (|x| from 0.30 -> 0.44 fades 1.0 -> 0.0)
-    const sideFade = 1.0 - smoothstep(0.30, 0.44, Math.abs(nx))
+    // 3. Soft dissolve on the open back-of-head perimeter behind ears (z < -0.08)
+    const depthFade = smoothstep(-0.35, -0.06, nz)
 
-    // 4. Soft back-depth cutoff behind ears (z from -0.26 -> -0.02 fades 0.0 -> 1.0)
-    const depthFade = smoothstep(-0.27, -0.02, nz)
+    // 4. Keep ears & temples crisp; only gently soften far lateral extremes
+    const sideFade = 1.0 - smoothstep(0.34, 0.43, Math.abs(nx)) * 0.65
 
-    // 5. Gentle overall oval vignette centered on the facial features (0, -0.03)
-    const rx = nx / 0.42
-    const ry = (ny + 0.03) / 0.44
-    const ovalDist = Math.sqrt(rx * rx + ry * ry)
-    const ovalFade = 1.0 - smoothstep(0.76, 1.06, ovalDist)
-
-    fade[i] = topFade * bottomFade * sideFade * depthFade * ovalFade
+    fade[i] = topFade * bottomFade * depthFade * sideFade
   }
 
   geometry.setAttribute('aEdgeFade', new THREE.BufferAttribute(fade, 1))
@@ -102,12 +96,12 @@ function buildProceduralMorphs(
 
     const signX = nx >= 0 ? 1 : -1
 
-    // 1. Subtle Confident Smile
-    const wCornerL = gauss2D(nx, ny, -0.12, -0.22, 0.075, 0.055)
-    const wCornerR = gauss2D(nx, ny, 0.12, -0.22, 0.075, 0.055)
+    // 1. Subtle Confident Smile (calibrated to MH head landmark heights)
+    const wCornerL = gauss2D(nx, ny, -0.115, -0.185, 0.072, 0.052)
+    const wCornerR = gauss2D(nx, ny, 0.115, -0.185, 0.072, 0.052)
     const wCorner = Math.max(wCornerL, wCornerR) * frontMask
-    const wCheekL = gauss2D(nx, ny, -0.17, -0.07, 0.09, 0.075)
-    const wCheekR = gauss2D(nx, ny, 0.17, -0.07, 0.09, 0.075)
+    const wCheekL = gauss2D(nx, ny, -0.16, -0.04, 0.088, 0.072)
+    const wCheekR = gauss2D(nx, ny, 0.16, -0.04, 0.088, 0.072)
     const wCheek = Math.max(wCheekL, wCheekR) * frontMask
 
     smileDelta[i * 3] = signX * wCorner * 0.014 * amp
@@ -115,21 +109,21 @@ function buildProceduralMorphs(
     smileDelta[i * 3 + 2] = (-wCorner * 0.012 + wCheek * 0.012) * amp
 
     // 2. Curious Brow Raise
-    const wBrowL = gauss2D(nx, ny, -0.13, 0.12, 0.095, 0.055)
-    const wBrowR = gauss2D(nx, ny, 0.13, 0.12, 0.095, 0.055)
+    const wBrowL = gauss2D(nx, ny, -0.125, 0.145, 0.09, 0.052)
+    const wBrowR = gauss2D(nx, ny, 0.125, 0.145, 0.09, 0.052)
     const wBrow = Math.max(wBrowL, wBrowR) * frontMask
     browDelta[i * 3 + 1] = wBrow * 0.022 * amp
     browDelta[i * 3 + 2] = wBrow * 0.008 * amp
 
     // 3. Subtle Thoughtful Pucker / Purse
-    const wLips = gauss2D(nx, ny, 0.0, -0.225, 0.11, 0.055) * frontMask
+    const wLips = gauss2D(nx, ny, 0.0, -0.19, 0.105, 0.052) * frontMask
     puckerDelta[i * 3] = -nx * wLips * 0.12 * amp
     puckerDelta[i * 3 + 1] = wLips * 0.004 * amp
     puckerDelta[i * 3 + 2] = wLips * 0.024 * amp
 
     // 4. Gentle Micro-Blink / Squint
-    const wEyeL = gauss2D(nx, ny, -0.14, 0.065, 0.065, 0.032)
-    const wEyeR = gauss2D(nx, ny, 0.14, 0.065, 0.065, 0.032)
+    const wEyeL = gauss2D(nx, ny, -0.13, 0.085, 0.062, 0.03)
+    const wEyeR = gauss2D(nx, ny, 0.13, 0.085, 0.062, 0.03)
     const wEye = Math.max(wEyeL, wEyeR) * frontMask
     blinkDelta[i * 3 + 1] = -wEye * 0.015 * amp
     blinkDelta[i * 3 + 2] = wEye * 0.005 * amp
@@ -312,8 +306,8 @@ export const HeroViewport3D: React.FC<HeroViewport3DProps> = ({ className = '' }
     const pivot = new THREE.Group()
     scene.add(pivot)
 
-    // Calibrated rest pitch (+18.3 deg) so center gaze looks dead straight
-    const BASE_PITCH_X = 0.32
+    // Calibrated rest pitch (+16.0 deg) measured from MH.blend midline profile so center gaze looks dead straight
+    const BASE_PITCH_X = 0.28
 
     const morphMeshes: MorphData[] = []
     let headWrapper: THREE.Group | null = null
