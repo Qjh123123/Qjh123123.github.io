@@ -1,26 +1,20 @@
 import React, { useEffect, useState } from 'react'
 import { motion, useScroll, useSpring } from 'framer-motion'
 import {
-  Search,
-  Globe,
-  FileDown,
   ArrowDown,
-  Sparkles,
+  ArrowRight,
   Copy,
   Check,
   Mail,
   Phone,
   MapPin,
+  Github,
+  Globe,
+  Search,
   Award,
   Briefcase,
   GraduationCap,
   FlaskConical,
-  Gamepad2,
-  Box,
-  Layers,
-  Zap,
-  Compass,
-  Github,
 } from 'lucide-react'
 import {
   ADMISSIONS_LENSES,
@@ -36,16 +30,47 @@ import { ProjectModal } from './components/ProjectModal'
 import { InteractiveMechanicsLab } from './components/InteractiveMechanicsLab'
 import type { LabTabId } from './components/InteractiveMechanicsLab'
 import { CommandPalette } from './components/CommandPalette'
+import { ScrambleText } from './components/ScrambleText'
+import { MarqueeTicker } from './components/MarqueeTicker'
+
+const MARQUEE_ITEMS_EN = [
+  'UNITY C#',
+  'META QUEST 3S VR',
+  'PHOTON PUN 2 CO-OP',
+  'AUTODESK MAYA',
+  'REAL-TIME SYSTEMS',
+  'CMU ETC & NTU GDAT PORTFOLIO',
+  'AR EDTECH RESEARCH',
+  '4× TEAM LEAD',
+]
+
+const MARQUEE_ITEMS_ZH = [
+  'UNITY C# 玩法系统',
+  'META QUEST 3S VR 实测',
+  'PHOTON PUN 2 双端联机',
+  'AUTODESK MAYA 动画与建模',
+  'AR 环保教育科研',
+  'CMU ETC & NTU GDAT 申请作品集',
+  '4× 五人团队负责人',
+]
+
+const SECTIONS = [
+  { id: 'top', label: '01' },
+  { id: 'works', label: '02' },
+  { id: 'mechanics-lab', label: '03' },
+  { id: 'experience', label: '04' },
+  { id: 'contact', label: '05' },
+]
 
 export default function App() {
   const [lang, setLang] = useState<Lang>('en')
   const [lens, setLens] = useState<AdmissionsLens>('default')
   const [category, setCategory] = useState<ProjectCategory>('all')
-  const [hoveredProject, setHoveredProject] = useState<ProjectItem>(PROJECTS[0])
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null)
   const [labTab, setLabTab] = useState<LabTabId>('vr')
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [copiedEmail, setCopiedEmail] = useState(false)
+  const [activeSection, setActiveSection] = useState('top')
 
   const { scrollYProgress } = useScroll()
   const scaleX = useSpring(scrollYProgress, { stiffness: 180, damping: 28 })
@@ -62,15 +87,37 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
+  // Track active section for minimal right-edge scroll indicator
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id)
+          }
+        })
+      },
+      { threshold: 0.35 }
+    )
+    SECTIONS.forEach(({ id }) => {
+      const el = document.getElementById(id)
+      if (el) observer.observe(el)
+    })
+    return () => observer.disconnect()
+  }, [])
+
   const filteredProjects = PROJECTS.filter((p) => {
     if (category === 'all') return true
     return p.category === category
   })
 
+  const scrollToSection = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   const jumpToLab = (tab: LabTabId) => {
     setLabTab(tab)
-    const el = document.getElementById('mechanics-lab')
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    scrollToSection('mechanics-lab')
   }
 
   const copyEmail = () => {
@@ -79,74 +126,89 @@ export default function App() {
     setTimeout(() => setCopiedEmail(false), 1800)
   }
 
-  const activeAccent = hoveredProject?.accent ?? '#f5a623'
-
   return (
-    <div className="min-h-screen bg-[#090b10] text-[#f4f1ea] bg-engine-grid relative overflow-x-hidden">
-      {/* Top Scroll Progress Telemetry Bar */}
+    <div className="min-h-screen bg-[#05070a] text-[#f3f6fa] relative overflow-x-hidden">
+      {/* Ultra-thin top scroll progress hairline */}
       <motion.div
-        style={{ scaleX, backgroundColor: activeAccent }}
-        className="fixed top-0 left-0 right-0 h-[2.5px] origin-left z-50"
+        style={{ scaleX }}
+        className="fixed top-0 left-0 right-0 h-[1.5px] bg-gradient-to-r from-[#2596c6] via-[#5bb8f0] to-[#9edbff] origin-left z-50"
       />
 
-      {/* Sticky Glass Navigation */}
-      <header className="sticky top-0 z-40 border-b border-white/8 bg-[#090b10]/80 backdrop-blur-xl">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          {/* Brand */}
-          <a href="#top" className="flex items-center gap-2.5 group">
-            <span
-              className="flex h-8 w-8 items-center justify-center rounded-lg font-mono text-xs font-bold text-[#090b10] transition-colors duration-500"
-              style={{ backgroundColor: activeAccent }}
+      {/* RigX-style minimal right-edge vertical section ticks */}
+      <aside
+        aria-label="Section navigation"
+        className="fixed right-4 sm:right-6 top-1/2 -translate-y-1/2 z-40 hidden lg:flex flex-col items-center gap-3"
+      >
+        {SECTIONS.map((s) => {
+          const active = activeSection === s.id
+          return (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => scrollToSection(s.id)}
+              title={s.id}
+              className="group py-1 px-1.5 cursor-pointer"
             >
-              JQ
+              <span
+                className={`block w-[2px] rounded-full transition-all duration-300 ${
+                  active
+                    ? 'h-7 bg-sky-400 shadow-[0_0_10px_rgba(82,178,232,0.8)]'
+                    : 'h-3.5 bg-white/20 group-hover:bg-white/50'
+                }`}
+              />
+            </button>
+          )
+        })}
+      </aside>
+
+      {/* ====================================================================
+          MINIMALIST TOP NAVBAR (RIGX PROPORTIONS & RESTRAINT)
+         ==================================================================== */}
+      <header className="fixed top-0 left-0 right-0 z-40 h-[72px] bg-[#05070a]/70 backdrop-blur-xl border-b border-white/[0.05]">
+        <div className="mx-auto max-w-[1400px] h-full px-5 sm:px-8 flex items-center justify-between gap-4">
+          {/* Left Minimal Brand Mark */}
+          <a href="#top" className="flex items-center gap-2.5 group">
+            <span className="font-display text-base font-bold tracking-tight text-white">
+              Jiahao<span className="text-sky-400">Q</span>
             </span>
-            <div className="leading-tight">
-              <div className="font-display text-sm font-bold text-white tracking-tight">
-                {lang === 'en' ? PROFILE.nameEn : `${PROFILE.nameZh} · ${PROFILE.nameEn}`}
-              </div>
-              <div className="font-mono text-[10px] text-slate-400">
-                {lang === 'en' ? 'GAMEPLAY & XR PORTFOLIO' : '游戏系统与 XR 作品集'}
-              </div>
-            </div>
           </a>
 
-          {/* Center Nav */}
-          <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-slate-300">
-            <a href="#works" className="hover:text-white transition-colors">
-              {lang === 'en' ? 'Works (7)' : '精选作品 (7)'}
-            </a>
-            <a href="#mechanics-lab" className="hover:text-white transition-colors">
-              {lang === 'en' ? 'Interactive Lab' : '可玩机制沙盒'}
-            </a>
-            <a href="#experience" className="hover:text-white transition-colors">
-              {lang === 'en' ? 'Research & CV' : '科研与履历'}
-            </a>
-            <a href="#contact" className="hover:text-white transition-colors">
-              {lang === 'en' ? 'Contact' : '联系与下载'}
-            </a>
+          {/* Center-Left Calm Nav Links (subtle pill hover like RigX) */}
+          <nav className="hidden md:flex items-center gap-1 text-[13px] font-medium text-slate-300">
+            {[
+              { id: 'works', label: lang === 'en' ? 'Works' : '作品' },
+              { id: 'mechanics-lab', label: lang === 'en' ? 'Mechanics Lab' : '机制沙盒' },
+              { id: 'experience', label: lang === 'en' ? 'Experience' : '履历与科研' },
+              { id: 'contact', label: lang === 'en' ? 'Contact' : '联系' },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => scrollToSection(item.id)}
+                className="rounded-full px-3.5 py-1.5 hover:bg-white/[0.07] hover:text-white transition-colors cursor-pointer"
+              >
+                {item.label}
+              </button>
+            ))}
           </nav>
 
-          {/* Right Utilities */}
-          <div className="flex items-center gap-2">
+          {/* Right Minimal Utilities + Solid White Pill CTA (RigX signature) */}
+          <div className="flex items-center gap-2 sm:gap-2.5">
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
-              className="hidden sm:inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] px-3 py-1.5 text-xs text-slate-300 transition-colors cursor-pointer"
+              className="hidden sm:inline-flex items-center justify-center rounded-full border border-white/12 bg-white/[0.02] hover:bg-white/[0.08] p-2 text-slate-300 hover:text-white transition-colors cursor-pointer"
               title="Command Palette (Ctrl+K)"
             >
-              <Search className="h-3.5 w-3.5 text-slate-400" />
-              <span className="hidden lg:inline">{lang === 'en' ? 'Quick Jump' : '快速跳转'}</span>
-              <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
-                Ctrl K
-              </kbd>
+              <Search className="h-3.5 w-3.5" />
             </button>
 
             <button
               type="button"
               onClick={() => setLang((l) => (l === 'en' ? 'zh' : 'en'))}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] px-3 py-1.5 font-mono text-xs text-slate-200 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.02] hover:bg-white/[0.08] px-3 py-1.5 font-mono text-[11px] text-slate-200 transition-colors cursor-pointer"
             >
-              <Globe className="h-3.5 w-3.5 text-slate-400" />
+              <Globe className="h-3 w-3 text-slate-400" />
               <span>{lang === 'en' ? '中文' : 'EN'}</span>
             </button>
 
@@ -154,258 +216,237 @@ export default function App() {
               href={PROFILE.githubUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] px-3 py-1.5 font-mono text-xs text-slate-200 transition-colors"
-              title="GitHub Profile"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/15 hover:border-white/35 px-3.5 py-1.5 text-xs font-medium text-slate-200 hover:text-white transition-colors"
             >
-              <Github className="h-3.5 w-3.5 text-slate-300" />
-              <span className="hidden lg:inline">{PROFILE.githubHandle}</span>
+              <Github className="h-3.5 w-3.5" />
+              <span>GitHub</span>
             </a>
 
             <a
               href={lang === 'en' ? PROFILE.cvEnUrl : PROFILE.cvZhUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold text-[#090b10] transition-all shadow-md"
-              style={{ backgroundColor: activeAccent }}
+              className="inline-flex items-center gap-2 rounded-full bg-white hover:bg-slate-200 pl-4 pr-1.5 py-1.5 text-xs font-semibold text-[#05070a] transition-colors"
             >
-              <FileDown className="h-3.5 w-3.5" />
-              <span>CV</span>
+              <span>{lang === 'en' ? 'Resume / CV' : '查看简历'}</span>
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#05070a] text-white">
+                <ArrowRight className="h-3 w-3" />
+              </span>
             </a>
           </div>
         </div>
       </header>
 
       {/* ====================================================================
-          HERO SECTION + LIVE THREE.JS VIEWPORT
+          FULL-BLEED RIGX-STYLE MINIMALIST HERO (FRAMELESS CENTERED 3D HEAD)
          ==================================================================== */}
-      <section id="top" className="relative pt-10 pb-16 sm:pt-16 sm:pb-24">
-        {/* Ambient radial backdrop */}
+      <section
+        id="top"
+        className="relative min-h-screen w-full flex flex-col justify-between pt-[92px] pb-7 sm:pb-9 overflow-hidden"
+      >
+        {/* Soft obsidian-to-ice-blue studio radial glow behind the 3D head */}
         <div
-          className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 h-[500px] w-[850px] rounded-full blur-[140px] opacity-15 transition-colors duration-700"
-          style={{ backgroundColor: activeAccent }}
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse 68% 58% at 50% 48%, rgba(42, 134, 200, 0.14) 0%, rgba(11, 22, 38, 0.28) 42%, rgba(5, 7, 10, 0.98) 78%)',
+          }}
         />
 
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
-            {/* Left Editorial Hero */}
-            <div className="lg:col-span-7 space-y-6">
-              {/* Target Programs Badge */}
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-3.5 py-1.5 text-xs text-slate-200 backdrop-blur-md">
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: activeAccent }}
-                />
-                <span>{PROFILE.goalNote[lang]}</span>
-              </div>
+        {/* RigX signature whisper-thin sweeping SVG cubic Bezier horizon lines */}
+        <svg
+          viewBox="0 0 1440 900"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 h-full w-full opacity-60"
+          aria-hidden="true"
+        >
+          <path
+            d="M -60 660 C 320 560, 1080 730, 1500 410"
+            fill="none"
+            stroke="rgba(125, 211, 252, 0.11)"
+            strokeWidth="1"
+          />
+          <path
+            d="M -60 735 C 400 695, 1020 795, 1500 540"
+            fill="none"
+            stroke="rgba(255, 255, 255, 0.055)"
+            strokeWidth="1"
+          />
+        </svg>
 
-              <div className="space-y-3">
-                <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[1.06]">
-                  {lang === 'en' ? (
-                    <>
-                      Crafting Playable
-                      <span
-                        className="block transition-colors duration-500"
-                        style={{ color: activeAccent }}
-                      >
-                        Systems &amp; XR Worlds.
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      构建机制自洽的
-                      <span
-                        className="block transition-colors duration-500"
-                        style={{ color: activeAccent }}
-                      >
-                        游戏系统与 XR 体验。
-                      </span>
-                    </>
-                  )}
-                </h1>
-                <p className="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
-                  {PROFILE.subheadline[lang]}
-                </p>
-              </div>
+        {/* Centered Editorial Headline above the frameless 3D face */}
+        <div className="relative z-20 mx-auto max-w-5xl px-5 text-center mt-2 sm:mt-4">
+          <motion.h1
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+            className="font-display text-4xl sm:text-6xl lg:text-[72px] font-bold tracking-[-0.03em] leading-[1.06]"
+          >
+            {lang === 'en' ? (
+              <>
+                <span className="text-[#f5f7fa]">Crafting playable </span>
+                <span className="bg-gradient-to-r from-[#2c93c9] via-[#5cb8ed] to-[#a2ddff] bg-clip-text text-transparent">
+                  worlds.
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="text-[#f5f7fa]">构建可玩的 </span>
+                <span className="bg-gradient-to-r from-[#2c93c9] via-[#5cb8ed] to-[#a2ddff] bg-clip-text text-transparent">
+                  数字世界。
+                </span>
+              </>
+            )}
+          </motion.h1>
+        </div>
 
-              {/* Admissions Reviewer Lens Switcher */}
-              <div className="rounded-2xl border border-white/10 bg-[#0e121b]/90 p-3.5 space-y-2.5 max-w-2xl">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-slate-400">
-                    <Compass className="h-3.5 w-3.5 text-slate-300" />
-                    {lang === 'en' ? 'Admissions Reviewer Lens' : '院校评审聚焦切换'}
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {(['default', 'cmu', 'ntu'] as AdmissionsLens[]).map((lKey) => {
-                      const active = lens === lKey
-                      return (
-                        <button
-                          key={lKey}
-                          type="button"
-                          onClick={() => setLens(lKey)}
-                          className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer ${
-                            active
-                              ? 'bg-white text-[#090b10]'
-                              : 'bg-white/5 text-slate-300 hover:bg-white/10'
-                          }`}
-                        >
-                          {ADMISSIONS_LENSES[lKey].label[lang]}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  {ADMISSIONS_LENSES[lens].description[lang]}
-                </p>
-              </div>
+        {/* FRAMELESS, BORDERLESS CENTERED 3D FACE STAGE (NO BUTTONS, NO BOX!) */}
+        <div className="relative z-10 flex-1 flex items-center justify-center w-full my-1">
+          <div className="relative w-full max-w-[700px] h-[46vh] min-h-[320px] max-h-[520px]">
+            <HeroViewport3D />
+          </div>
+        </div>
 
-              {/* Hero CTAs */}
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <a
-                  href="#works"
-                  className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-[#090b10] transition-transform hover:scale-[1.02] shadow-lg"
-                  style={{ backgroundColor: activeAccent }}
-                >
-                  <span>{lang === 'en' ? 'Explore Selected Works' : '浏览精选作品'}</span>
-                  <ArrowDown className="h-4 w-4" />
-                </a>
+        {/* HERO FOOTER BAR: Marquee + Scramble Links (Left) | Next Page Button (Center) | Editorial Bio (Right) */}
+        <div className="relative z-20 mx-auto w-full max-w-[1400px] px-5 sm:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+            {/* Bottom-Left: Scrolling Marquee Ticker + Scramble-on-Hover Monospace CTAs */}
+            <div className="lg:col-span-5 space-y-3.5">
+              <MarqueeTicker
+                items={lang === 'en' ? MARQUEE_ITEMS_EN : MARQUEE_ITEMS_ZH}
+                className="max-w-md"
+              />
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-[11px] sm:text-xs uppercase tracking-[0.14em]">
                 <button
                   type="button"
-                  onClick={() => jumpToLab('vr')}
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] px-5 py-3 text-sm font-semibold text-white transition-all cursor-pointer"
+                  onClick={() => scrollToSection('works')}
+                  className="text-[#56b4e9] hover:text-[#96d8ff] transition-colors cursor-pointer"
                 >
-                  <Zap className="h-4 w-4 text-amber-400" />
-                  <span>{lang === 'en' ? 'Try Live Mechanics Lab' : '体验可交互机制沙盒'}</span>
+                  <ScrambleText
+                    text={lang === 'en' ? 'EXPLORE SELECTED WORKS ⟶' : '探索精选作品 ⟶'}
+                  />
                 </button>
-              </div>
-
-              {/* Compact Verified Metrics Strip */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 max-w-2xl">
-                {[
-                  {
-                    value: '5 Games',
-                    label: { en: 'VR · Co-op · RPG · FPS', zh: 'VR / 联机 / RPG / FPS' },
-                  },
-                  {
-                    value: '4× Lead',
-                    label: { en: '5-Person Team Integration', zh: '5 人跨职能团队带队整合' },
-                  },
-                  {
-                    value: '3.43 GPA',
-                    label: { en: 'XMUM Digital Media Eng.', zh: '厦大马校 数字媒体技术' },
-                  },
-                  {
-                    value: 'MCM M-Prize',
-                    label: { en: 'LSTM + XGBoost Lead', zh: '美赛一等奖 队长' },
-                  },
-                ].map((stat) => (
-                  <div
-                    key={stat.value}
-                    className="rounded-xl border border-white/8 bg-[#0e121b]/80 px-3.5 py-2.5"
-                  >
-                    <div className="font-display text-base sm:text-lg font-bold text-white">
-                      {stat.value}
-                    </div>
-                    <div className="text-[11px] text-slate-400">{stat.label[lang]}</div>
-                  </div>
-                ))}
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('mechanics-lab')}
+                  className="text-slate-300 hover:text-white transition-colors cursor-pointer"
+                >
+                  <ScrambleText
+                    text={lang === 'en' ? 'HOW THE SYSTEMS WORK ⟶' : '体验交互机制沙盒 ⟶'}
+                  />
+                </button>
               </div>
             </div>
 
-            {/* Right Interactive 3D WebGL Engine Viewport */}
-            <div className="lg:col-span-5 min-w-0 w-full">
-              <HeroViewport3D
-                accentHex={activeAccent}
-                activeProjectTitle={hoveredProject.title}
-                lang={lang}
-              />
-              {/* Interactive accent quick switcher below viewport */}
-              <div className="mt-3 flex items-center justify-between gap-2 px-1">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">
-                  {lang === 'en' ? 'Scene Theme Sync:' : '视口配色联动：'}
-                </span>
-                <div className="flex items-center gap-1.5">
-                  {PROJECTS.slice(0, 5).map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => setHoveredProject(p)}
-                      title={p.title}
-                      className={`h-4 w-4 rounded-full border transition-transform cursor-pointer ${
-                        hoveredProject.id === p.id
-                          ? 'scale-125 border-white'
-                          : 'border-white/20 opacity-65 hover:opacity-100'
-                      }`}
-                      style={{ backgroundColor: p.accent }}
-                    />
-                  ))}
-                </div>
-              </div>
+            {/* Bottom-Center: Minimalist Next-Page / Scroll-Down Button */}
+            <div className="lg:col-span-2 flex justify-start lg:justify-center">
+              <button
+                type="button"
+                onClick={() => scrollToSection('works')}
+                aria-label="Scroll to next section"
+                className="group inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.03] hover:bg-white/[0.09] hover:border-sky-400/45 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-300 hover:text-white transition-all backdrop-blur-md cursor-pointer"
+              >
+                <ScrambleText
+                  text={lang === 'en' ? 'NEXT' : '下翻'}
+                  durationMs={420}
+                />
+                <ArrowDown className="h-3.5 w-3.5 text-sky-400 transition-transform duration-300 group-hover:translate-y-0.5" />
+              </button>
+            </div>
+
+            {/* Bottom-Right: Calm 4-line Editorial Description (RigX cadence) */}
+            <div className="lg:col-span-5 lg:text-right flex lg:justify-end">
+              <p className="max-w-[44ch] text-[13px] sm:text-sm text-[#8b97a8] leading-[1.6] text-left">
+                {lang === 'en'
+                  ? 'Jiahao Qian — Digital Media Technology engineer building gameplay systems, Meta Quest VR interactions, and networked Unity prototypes where movement, feedback, and spatial rules agree in real time.'
+                  : '钱佳豪 —— 厦门大学马来西亚分校数字媒体技术（荣誉）在读。聚焦 Unity 玩法系统、Meta Quest VR 物理交互、联机原型与 3D 管线，打造机制与反馈彼此自洽的实时互动作品。'}
+              </p>
             </div>
           </div>
         </div>
       </section>
 
       {/* ====================================================================
-          SELECTED WORKS SHOWCASE
+          01 / SELECTED WORKS SHOWCASE
          ==================================================================== */}
-      <section id="works" className="py-20 border-t border-white/8">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
-            <div>
-              <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-slate-400 mb-2">
-                <Sparkles className="h-3.5 w-3.5" style={{ color: activeAccent }} />
-                <span>{lang === 'en' ? 'CURATED PORTFOLIO (2025–2026)' : '精选作品集（2025–2026）'}</span>
+      <section id="works" className="py-24 sm:py-32 border-t border-white/[0.07]">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-10">
+            <div className="max-w-2xl">
+              <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-sky-400/90 mb-3">
+                {lang === 'en' ? '01 / SELECTED PORTFOLIO (2025–2026)' : '01 / 精选作品（2025–2026）'}
               </div>
-              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white">
-                {lang === 'en' ? 'Selected Works & Technical Case Studies' : '精选作品与工程技术复盘'}
+              <h2 className="font-display text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.08]">
+                <span className="text-white">
+                  {lang === 'en' ? 'Selected works.' : '精选作品。'}
+                </span>{' '}
+                <span className="text-slate-500">
+                  {lang === 'en' ? 'Engineered to play.' : '从原型到完整交付。'}
+                </span>
               </h2>
-              <p className="mt-2 max-w-2xl text-sm sm:text-base text-slate-400">
+              <p className="mt-4 text-sm sm:text-base text-slate-400 leading-relaxed">
                 {PROFILE.statement[lang]}
               </p>
             </div>
 
-            {/* Category Filter Tabs */}
-            <div className="flex flex-wrap gap-2">
+            {/* Clean pill filter tabs */}
+            <div className="inline-flex flex-wrap gap-1.5 rounded-full border border-white/10 bg-[#090c12] p-1.5 self-start lg:self-end">
               {[
-                {
-                  id: 'all' as ProjectCategory,
-                  icon: Layers,
-                  label: lang === 'en' ? 'All Works (7)' : '全部作品 (7)',
-                },
-                {
-                  id: 'games' as ProjectCategory,
-                  icon: Gamepad2,
-                  label: lang === 'en' ? 'Games & XR (5)' : '游戏与 XR (5)',
-                },
-                {
-                  id: '3d' as ProjectCategory,
-                  icon: Box,
-                  label: lang === 'en' ? '3D & Animation (2)' : 'Maya 3D 与动画 (2)',
-                },
+                { id: 'all' as ProjectCategory, label: lang === 'en' ? 'All (7)' : '全部 (7)' },
+                { id: 'games' as ProjectCategory, label: lang === 'en' ? 'Games & XR (5)' : '游戏与 XR (5)' },
+                { id: '3d' as ProjectCategory, label: lang === 'en' ? '3D & Maya (2)' : '3D 与动画 (2)' },
               ].map((cat) => {
-                const Icon = cat.icon
                 const active = category === cat.id
                 return (
                   <button
                     key={cat.id}
                     type="button"
                     onClick={() => setCategory(cat.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer ${
+                    className={`rounded-full px-4 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-all cursor-pointer ${
                       active
-                        ? 'border-white/30 bg-white text-[#090b10]'
-                        : 'border-white/10 bg-[#0e121b] text-slate-300 hover:border-white/25 hover:text-white'
+                        ? 'bg-white text-[#05070a] font-semibold'
+                        : 'text-slate-400 hover:text-white'
                     }`}
                   >
-                    <Icon className="h-3.5 w-3.5" />
-                    <span>{cat.label}</span>
+                    {cat.label}
                   </button>
                 )
               })}
             </div>
           </div>
 
-          {/* Project Grid */}
+          {/* Discreet Admissions Reviewer Lens Bar */}
+          <div className="mb-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-[#080b11] px-5 py-3.5">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">
+                {lang === 'en' ? 'Reviewer Lens' : '院校评审视角'}
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {(['default', 'cmu', 'ntu'] as AdmissionsLens[]).map((lKey) => {
+                  const active = lens === lKey
+                  return (
+                    <button
+                      key={lKey}
+                      type="button"
+                      onClick={() => setLens(lKey)}
+                      className={`rounded-full px-3 py-1 font-mono text-[11px] transition-all cursor-pointer ${
+                        active
+                          ? 'bg-sky-400/15 text-sky-300 border border-sky-400/40'
+                          : 'text-slate-400 hover:text-white border border-transparent'
+                      }`}
+                    >
+                      {ADMISSIONS_LENSES[lKey].label[lang]}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+            <p className="text-xs text-slate-500 max-w-md sm:text-right">
+              {ADMISSIONS_LENSES[lens].description[lang]}
+            </p>
+          </div>
+
+          {/* Minimalist Project Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredProjects.map((project) => (
               <ProjectCard
@@ -413,7 +454,6 @@ export default function App() {
                 project={project}
                 lang={lang}
                 lens={lens}
-                onHover={setHoveredProject}
                 onSelect={setSelectedProject}
               />
             ))}
@@ -422,154 +462,128 @@ export default function App() {
       </section>
 
       {/* ====================================================================
-          INTERACTIVE ENGINEERING SANDBOX (PLAYABLE DEMOS)
+          02 / INTERACTIVE ENGINEERING SANDBOX
          ==================================================================== */}
       <InteractiveMechanicsLab lang={lang} activeTab={labTab} onTabChange={setLabTab} />
 
       {/* ====================================================================
-          RESEARCH, EXPERIENCE & SKILLS MATRIX
+          03 / RESEARCH, EXPERIENCE & TECHNICAL STACK
          ==================================================================== */}
-      <section id="experience" className="py-20 border-t border-white/8">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-            {/* Left: Research, Industry, Awards & Education Timeline */}
-            <div className="lg:col-span-7 space-y-6">
-              <div>
-                <div className="font-mono text-xs uppercase tracking-wider text-slate-400 mb-2">
-                  {lang === 'en' ? 'ACADEMIC & INDUSTRY TRACK RECORD' : '科研、竞赛、实习与教育背景'}
-                </div>
-                <h2 className="font-display text-3xl font-bold text-white">
-                  {lang === 'en' ? 'Research, Experience & Education' : '跨学科经历与背景'}
-                </h2>
-              </div>
-
-              <div className="space-y-4">
-                {EXPERIENCES.map((exp, idx) => {
-                  const Icon =
-                    exp.category === 'research'
-                      ? FlaskConical
-                      : exp.category === 'industry'
-                      ? Briefcase
-                      : exp.category === 'award'
-                      ? Award
-                      : GraduationCap
-                  const badgeColor =
-                    exp.category === 'research'
-                      ? 'text-emerald-300 border-emerald-400/30 bg-emerald-500/10'
-                      : exp.category === 'industry'
-                      ? 'text-sky-300 border-sky-400/30 bg-sky-500/10'
-                      : exp.category === 'award'
-                      ? 'text-amber-300 border-amber-400/30 bg-amber-500/10'
-                      : 'text-violet-300 border-violet-400/30 bg-violet-500/10'
-
-                  return (
-                    <div
-                      key={idx}
-                      className="rounded-2xl border border-white/10 bg-[#0e121b] p-5 hover:border-white/20 transition-colors"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-0.5 font-mono text-[11px] ${badgeColor}`}
-                        >
-                          <Icon className="h-3.5 w-3.5" />
-                          <span>{exp.period}</span>
-                        </span>
-                      </div>
-                      <h3 className="font-display text-lg font-bold text-white">
-                        {exp.title[lang]}
-                      </h3>
-                      <div className="text-xs text-slate-400 mt-0.5">{exp.org[lang]}</div>
-                      <p className="text-sm text-slate-300 mt-3 leading-relaxed">
-                        {exp.summary[lang]}
-                      </p>
-                      <ul className="mt-3 space-y-1.5">
-                        {exp.bullets.map((b, bi) => (
-                          <li key={bi} className="text-xs text-slate-400 flex items-start gap-2">
-                            <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-slate-500 shrink-0" />
-                            <span>{b[lang]}</span>
-                          </li>
-                        ))}
-                      </ul>
-                      <div className="flex flex-wrap gap-1.5 mt-4">
-                        {exp.tags.map((tg) => (
-                          <span
-                            key={tg}
-                            className="rounded-md bg-white/[0.04] border border-white/10 px-2 py-0.5 font-mono text-[10px] text-slate-300"
-                          >
-                            {tg}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
+      <section id="experience" className="py-24 sm:py-32 border-t border-white/[0.07]">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+          <div className="mb-14 max-w-2xl">
+            <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-sky-400/90 mb-3">
+              {lang === 'en' ? '03 / BACKGROUND & CAPABILITIES' : '03 / 科研、经历与技术栈'}
             </div>
+            <h2 className="font-display text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.08]">
+              <span className="text-white">
+                {lang === 'en' ? 'Research & track record.' : '跨学科履历。'}
+              </span>{' '}
+              <span className="text-slate-500">
+                {lang === 'en' ? 'Code meets craft.' : '技术与审美并行。'}
+              </span>
+            </h2>
+          </div>
 
-            {/* Right: Technical Capabilities & Creative Philosophy */}
-            <div className="lg:col-span-5 space-y-6">
-              <div>
-                <div className="font-mono text-xs uppercase tracking-wider text-slate-400 mb-2">
-                  {lang === 'en' ? 'CAPABILITIES & TOOLCHAIN' : '核心技能与工具链'}
-                </div>
-                <h2 className="font-display text-3xl font-bold text-white">
-                  {lang === 'en' ? 'Technical & Creative Stack' : '技术与创作能力'}
-                </h2>
-              </div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+            {/* Left Timeline */}
+            <div className="lg:col-span-7 space-y-4">
+              {EXPERIENCES.map((exp, idx) => {
+                const Icon =
+                  exp.category === 'research'
+                    ? FlaskConical
+                    : exp.category === 'industry'
+                    ? Briefcase
+                    : exp.category === 'award'
+                    ? Award
+                    : GraduationCap
 
-              <div className="space-y-4">
-                {SKILL_GROUPS.map((grp) => (
+                return (
                   <div
-                    key={grp.title.en}
-                    className="rounded-2xl border border-white/10 bg-[#0e121b] p-5 space-y-4"
+                    key={idx}
+                    className="rounded-2xl border border-white/[0.07] bg-[#080b11] p-6 hover:border-white/15 transition-colors"
                   >
-                    <h3 className="font-display text-sm font-bold text-white flex items-center gap-2">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full"
-                        style={{ backgroundColor: grp.accent }}
-                      />
-                      <span>{grp.title[lang]}</span>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-sky-400">
+                        <Icon className="h-3.5 w-3.5" />
+                        <span>{exp.period}</span>
+                      </span>
+                    </div>
+                    <h3 className="font-display text-lg font-semibold text-white">
+                      {exp.title[lang]}
                     </h3>
-                    <div className="space-y-3">
-                      {grp.items.map((item) => (
-                        <div key={item.name} className="space-y-1.5">
-                          <div className="flex justify-between text-xs">
-                            <span className="text-slate-200">{item.name}</span>
-                            <span className="font-mono text-slate-500">{item.level}%</span>
-                          </div>
-                          <div className="h-1.5 w-full rounded-full bg-white/8 overflow-hidden">
-                            <motion.div
-                              initial={{ width: 0 }}
-                              whileInView={{ width: `${item.level}%` }}
-                              viewport={{ once: true }}
-                              transition={{ duration: 0.7, ease: 'easeOut' }}
-                              className="h-full rounded-full"
-                              style={{ backgroundColor: grp.accent }}
-                            />
-                          </div>
-                        </div>
+                    <div className="text-xs text-slate-500 mt-1">{exp.org[lang]}</div>
+                    <p className="text-sm text-slate-300 mt-3 leading-relaxed">
+                      {exp.summary[lang]}
+                    </p>
+                    <ul className="mt-3 space-y-1.5">
+                      {exp.bullets.map((b, bi) => (
+                        <li key={bi} className="text-xs text-slate-400 flex items-start gap-2.5">
+                          <span className="mt-1.5 h-1 w-1 rounded-full bg-sky-400/70 shrink-0" />
+                          <span>{b[lang]}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="flex flex-wrap gap-1.5 mt-4">
+                      {exp.tags.map((tg) => (
+                        <span
+                          key={tg}
+                          className="rounded-full border border-white/[0.07] bg-white/[0.02] px-2.5 py-0.5 font-mono text-[10px] text-slate-400"
+                        >
+                          {tg}
+                        </span>
                       ))}
                     </div>
                   </div>
-                ))}
+                )
+              })}
+            </div>
 
-                {/* Personal Vision & Direction Card */}
-                <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#131826] to-[#0d111a] p-5 space-y-3">
-                  <div className="font-mono text-[11px] uppercase tracking-wider text-amber-300">
-                    {lang === 'en' ? 'DESIGN DIRECTION & VISION' : '创作方向与长期愿景'}
+            {/* Right Capabilities + Vision */}
+            <div className="lg:col-span-5 space-y-5">
+              {SKILL_GROUPS.map((grp) => (
+                <div
+                  key={grp.title.en}
+                  className="rounded-2xl border border-white/[0.07] bg-[#080b11] p-5 space-y-4"
+                >
+                  <h3 className="font-mono text-xs uppercase tracking-[0.14em] text-slate-300">
+                    {grp.title[lang]}
+                  </h3>
+                  <div className="space-y-3.5">
+                    {grp.items.map((item) => (
+                      <div key={item.name} className="space-y-1.5">
+                        <div className="flex justify-between text-xs">
+                          <span className="text-slate-200">{item.name}</span>
+                          <span className="font-mono text-slate-500">{item.level}%</span>
+                        </div>
+                        <div className="h-[3px] w-full rounded-full bg-white/[0.07] overflow-hidden">
+                          <motion.div
+                            initial={{ width: 0 }}
+                            whileInView={{ width: `${item.level}%` }}
+                            viewport={{ once: true }}
+                            transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+                            className="h-full rounded-full bg-gradient-to-r from-[#2596c6] to-[#7dd3fc]"
+                          />
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    {lang === 'en'
-                      ? 'I aim to begin in gameplay systems and design—mastering how programmers, artists, and designers align to ship cohesive mechanics—and grow toward producing culturally resonant games that pair focused mechanical craft with sustainable production.'
-                      : '我希望从游戏玩法系统开发与策划起步，深入理解程序、策划与美术的协同落地过程；在夯实开发与审美基础后，逐步成长为兼具制作管理、玩家洞察与商业视野的游戏制作人，参与打造讲述中国故事的精品互动作品。'}
-                  </p>
-                  <div className="pt-2 border-t border-white/10 flex flex-wrap gap-2 text-[11px] text-slate-400 font-mono">
-                    <span>
-                      {lang === 'en'
-                        ? 'Beyond Engine: Basketball · Scuba Diving · Hiking · Skiing'
-                        : '生活探索：篮球 · 水肺潜水 · 徒步 · 滑雪'}
-                    </span>
-                  </div>
+                </div>
+              ))}
+
+              <div className="rounded-2xl border border-white/[0.07] bg-[#080b11] p-6 space-y-3">
+                <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-sky-400">
+                  {lang === 'en' ? 'DIRECTION & VISION' : '长期愿景'}
+                </div>
+                <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                  {lang === 'en'
+                    ? 'Starting in gameplay systems and design to master cross-disciplinary collaboration—growing toward producing culturally resonant interactive worlds that pair tight mechanics with sustainable production.'
+                    : '从游戏玩法系统开发与策划起步，深入理解程序、策划与美术的协同落地过程；未来希望成长为兼具审美、技术与制作管理能力的制作人，参与打造讲述中国故事的精品游戏。'}
+                </p>
+                <div className="pt-3 border-t border-white/[0.06] font-mono text-[10px] tracking-wider text-slate-500">
+                  {lang === 'en'
+                    ? 'OFF-SCREEN · BASKETBALL · SCUBA DIVING · HIKING · SKIING'
+                    : '课余探索 · 篮球 · 水肺潜水 · 徒步 · 滑雪'}
                 </div>
               </div>
             </div>
@@ -578,44 +592,45 @@ export default function App() {
       </section>
 
       {/* ====================================================================
-          CONTACT & ADMISSIONS DOWNLOAD FOOTER
+          04 / MINIMALIST CONTACT & ADMISSIONS FOOTER
          ==================================================================== */}
-      <footer id="contact" className="border-t border-white/10 bg-[#07090e] py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="rounded-3xl border border-white/10 bg-[#0e121b] p-6 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-            <div className="space-y-3 max-w-xl">
-              <div className="font-mono text-xs uppercase tracking-wider text-amber-300">
-                {lang === 'en' ? 'GET IN TOUCH' : '联系与申请资料'}
+      <footer id="contact" className="border-t border-white/[0.07] bg-[#040609] py-20">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-10 pb-14 border-b border-white/[0.07]">
+            <div className="space-y-4 max-w-xl">
+              <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-sky-400">
+                {lang === 'en' ? '04 / CONTACT' : '04 / 联系与资料'}
               </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
-                {lang === 'en'
-                  ? 'Let’s Build Interactive Worlds Together.'
-                  : '欢迎交流游戏开发、XR 交互与研究生申请。'}
+              <h2 className="font-display text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.08]">
+                <span className="text-white">
+                  {lang === 'en' ? 'Let’s connect.' : '欢迎交流。'}
+                </span>{' '}
+                <span className="text-slate-500">
+                  {lang === 'en' ? '2027 Graduate Applicant.' : '2027 研究生申请。'}
+                </span>
               </h2>
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-slate-400 leading-relaxed">
                 {lang === 'en'
-                  ? 'Available for graduate admissions interviews (CMU ETC, NTU GDAT, Edinburgh, PolyU), research collaborations, and gameplay development opportunities.'
-                  : '欢迎院校招生面试（CMU ETC、NTU GDAT、爱丁堡、香港理工等）、科研项目合作与游戏系统开发交流。'}
+                  ? 'Available for CMU ETC, NTU GDAT, Edinburgh, and PolyU admissions interviews, XR research collaborations, and gameplay development roles.'
+                  : '欢迎 CMU ETC、NTU GDAT、爱丁堡大学、香港理工大学等院校面试交流、XR 科研合作与游戏系统开发沟通。'}
               </p>
-
-              <div className="flex flex-wrap gap-x-5 gap-y-2 pt-2 text-xs text-slate-300">
+              <div className="flex flex-wrap gap-x-6 gap-y-2 pt-1 font-mono text-[11px] text-slate-500">
                 <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5 text-slate-500" />
+                  <MapPin className="h-3.5 w-3.5" />
                   {PROFILE.location[lang]}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Phone className="h-3.5 w-3.5 text-slate-500" />
+                  <Phone className="h-3.5 w-3.5" />
                   {lang === 'en' ? PROFILE.phoneMY : PROFILE.phoneCN}
                 </span>
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
+            <div className="flex flex-col gap-3 shrink-0">
               <div className="flex items-center gap-2">
                 <a
                   href={`mailto:${PROFILE.email}`}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-[#090b10] transition-transform hover:scale-[1.02]"
-                  style={{ backgroundColor: activeAccent }}
+                  className="inline-flex items-center gap-2.5 rounded-full bg-white hover:bg-slate-200 px-5 py-3 text-xs sm:text-sm font-semibold text-[#05070a] transition-colors"
                 >
                   <Mail className="h-4 w-4" />
                   <span>{PROFILE.email}</span>
@@ -623,56 +638,55 @@ export default function App() {
                 <button
                   type="button"
                   onClick={copyEmail}
-                  className="rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 p-3 text-slate-200 transition-colors cursor-pointer"
+                  className="rounded-full border border-white/15 bg-white/[0.03] hover:bg-white/[0.09] p-3 text-slate-300 hover:text-white transition-colors cursor-pointer"
                   title="Copy Email"
                 >
                   {copiedEmail ? (
-                    <Check className="h-4 w-4 text-emerald-400" />
+                    <Check className="h-4 w-4 text-sky-400" />
                   ) : (
                     <Copy className="h-4 w-4" />
                   )}
                 </button>
               </div>
 
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-4 pt-2 font-mono text-[11px] uppercase tracking-[0.14em]">
                 <a
                   href={PROFILE.githubUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] hover:bg-white/[0.1] px-4 py-2.5 text-xs font-semibold text-white transition-colors"
+                  className="text-sky-400 hover:text-sky-300 transition-colors"
                 >
-                  <Github className="h-3.5 w-3.5" />
-                  <span>GitHub</span>
+                  <ScrambleText text="GITHUB PROFILE ⟶" />
                 </a>
                 <a
                   href={PROFILE.cvEnUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] hover:bg-white/[0.1] px-4 py-2.5 text-xs font-semibold text-white transition-colors"
+                  className="text-slate-300 hover:text-white transition-colors"
                 >
-                  <FileDown className="h-3.5 w-3.5" />
-                  <span>English CV (PDF)</span>
+                  <ScrambleText text="ENGLISH CV ⟶" />
                 </a>
                 <a
                   href={PROFILE.cvZhUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] hover:bg-white/[0.1] px-4 py-2.5 text-xs font-semibold text-white transition-colors"
+                  className="text-slate-400 hover:text-white transition-colors"
                 >
-                  <FileDown className="h-3.5 w-3.5" />
-                  <span>中文简历 (PDF)</span>
+                  <ScrambleText text="中文简历 ⟶" />
                 </a>
               </div>
             </div>
           </div>
 
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 font-mono">
-            <div>© 2026 Jiahao Qian (钱佳豪) · Built with React, TypeScript &amp; Three.js</div>
-            <div>
-              {lang === 'en'
-                ? 'Press Ctrl+K anywhere for Command Palette'
-                : '任意页面按 Ctrl+K 打开全局快捷指令面板'}
-            </div>
+          <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-3 font-mono text-[11px] text-slate-600">
+            <div>© 2026 Jiahao Qian (钱佳豪) · React · TypeScript · Three.js</div>
+            <button
+              type="button"
+              onClick={() => scrollToSection('top')}
+              className="hover:text-slate-300 transition-colors cursor-pointer uppercase tracking-wider"
+            >
+              <ScrambleText text={lang === 'en' ? 'BACK TO TOP ↑' : '返回顶部 ↑'} />
+            </button>
           </div>
         </div>
       </footer>

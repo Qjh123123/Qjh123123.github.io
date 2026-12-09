@@ -7,7 +7,6 @@ import {
   AlertTriangle,
   RefreshCw,
   ShieldCheck,
-  Zap,
   Crosshair,
   Play,
 } from 'lucide-react'
@@ -27,54 +26,46 @@ export const InteractiveMechanicsLab: React.FC<InteractiveMechanicsLabProps> = (
   onTabChange,
 }) => {
   return (
-    <section id="mechanics-lab" className="relative py-20 border-t border-white/8">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 font-mono text-xs text-amber-300 mb-3">
-              <Zap className="h-3.5 w-3.5" />
-              <span>
-                {lang === 'en'
-                  ? 'INTERACTIVE ENGINEERING SANDBOX'
-                  : '可交互工程机制沙盒'}
-              </span>
+    <section id="mechanics-lab" className="relative py-24 sm:py-32 border-t border-white/[0.07]">
+      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+        {/* Dual-tone RigX-style section header */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-12">
+          <div className="max-w-2xl">
+            <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-sky-400/90 mb-3">
+              {lang === 'en' ? '02 / INTERACTIVE ENGINEERING SANDBOX' : '02 / 可交互工程机制沙盒'}
             </div>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white">
-              {lang === 'en'
-                ? 'Play the Problems I Solved'
-                : '亲手体验我解决过的三个真实工程难题'}
+            <h2 className="font-display text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.08]">
+              <span className="text-white">
+                {lang === 'en' ? 'Real bugs, solved.' : '真实难题，实时拆解。'}
+              </span>{' '}
+              <span className="text-slate-500">
+                {lang === 'en' ? 'Test them live.' : '亲手操控验证。'}
+              </span>
             </h2>
-            <p className="mt-2 max-w-2xl text-sm sm:text-base text-slate-400">
+            <p className="mt-4 text-sm sm:text-base text-slate-400 leading-relaxed">
               {lang === 'en'
-                ? 'Instead of static text alone, interact directly with simplified simulations of three real engineering challenges from Naughty Cat, The Liberation of Ilmyrna, and DUNESHARD.'
-                : '不止于静态图文——直接在网页内操控三段简化交互模拟，直观对比 Naughty Cat、The Liberation of Ilmyrna 与 DUNESHARD 中我真实排查并修复的核心系统机制。'}
+                ? 'Interactive simplified simulations of three real gameplay engineering challenges from Naughty Cat, The Liberation of Ilmyrna, and DUNESHARD.'
+                : '将我在 Naughty Cat、The Liberation of Ilmyrna 与 DUNESHARD 中真实排错并解决的三个核心机制，做成可直接上手对比的轻量化网页沙盒。'}
             </p>
           </div>
 
-          {/* Tab pills */}
-          <div className="flex flex-wrap gap-2">
+          {/* Minimal 999px segmented pill selector */}
+          <div className="inline-flex flex-wrap gap-1.5 rounded-full border border-white/10 bg-[#090c12] p-1.5 self-start lg:self-end">
             {[
               {
                 id: 'vr' as LabTabId,
                 icon: Hand,
-                label: lang === 'en' ? '01 · VR Wrist UI' : '01 · VR 腕部层级',
-                sub: 'Naughty Cat',
-                color: '#f5a623',
+                label: lang === 'en' ? 'VR Wrist UI' : 'VR 腕部层级',
               },
               {
                 id: 'climb' as LabTabId,
                 icon: Mountain,
-                label: lang === 'en' ? '02 · Climb Anchor' : '02 · 攀爬锚点校准',
-                sub: 'Ilmyrna',
-                color: '#ff6b8b',
+                label: lang === 'en' ? 'Climb Anchor' : '攀爬锚点',
               },
               {
                 id: 'coop' as LabTabId,
                 icon: Users,
-                label: lang === 'en' ? '03 · Co-op Gate & Pool' : '03 · 双端锁房与对象池',
-                sub: 'DUNESHARD',
-                color: '#e69f42',
+                label: lang === 'en' ? 'Co-op Gate & Pool' : '双端锁房与对象池',
               },
             ].map((t) => {
               const Icon = t.icon
@@ -84,28 +75,22 @@ export const InteractiveMechanicsLab: React.FC<InteractiveMechanicsLabProps> = (
                   key={t.id}
                   type="button"
                   onClick={() => onTabChange(t.id)}
-                  className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-left transition-all cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 font-mono text-[11px] uppercase tracking-wider transition-all cursor-pointer ${
                     active
-                      ? 'border-white/30 bg-white/10 text-white shadow-lg'
-                      : 'border-white/10 bg-[#111520] text-slate-400 hover:border-white/20 hover:text-slate-200'
+                      ? 'bg-white text-[#05070a] font-semibold'
+                      : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  <Icon
-                    className="h-4 w-4 shrink-0"
-                    style={{ color: active ? t.color : undefined }}
-                  />
-                  <div>
-                    <div className="text-xs font-semibold leading-tight">{t.label}</div>
-                    <div className="font-mono text-[10px] text-slate-400">{t.sub}</div>
-                  </div>
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{t.label}</span>
                 </button>
               )
             })}
           </div>
         </div>
 
-        {/* Active Sandbox Card */}
-        <div className="rounded-2xl border border-white/10 bg-[#0e121b] p-5 sm:p-7 shadow-2xl">
+        {/* Corner-bracket technical sandbox viewport */}
+        <div className="corner-brackets rounded-2xl border border-white/[0.08] bg-[#080b11] p-6 sm:p-8">
           {activeTab === 'vr' && <VRWristSimulator lang={lang} />}
           {activeTab === 'climb' && <ClimbAnchorSimulator lang={lang} />}
           {activeTab === 'coop' && <CoopGatePoolSimulator lang={lang} />}
@@ -137,14 +122,14 @@ const VRWristSimulator: React.FC<{ lang: Lang }> = ({ lang }) => {
       if (handLayerGrabbing) {
         setLog(
           lang === 'en'
-            ? 'BLOCKED: Trigger sits inside WatchHand hierarchy → inherited Grabbing Layer → collision ignored!'
-            : '触发失败：触发器嵌套在手部层级内 → 继承了运行时抓取 Layer → 碰撞检测失效！'
+            ? 'BLOCKED: Trigger sits inside WatchHand hierarchy → inherited Grabbing Layer → collision ignored.'
+            : '触发失败：触发器嵌套在手部层级内 → 继承运行时抓取 Layer → 碰撞检测失效。'
         )
       } else {
         setLog(
           lang === 'en'
-            ? 'Panel opened while holding hand still… release hand and it vanishes immediately!'
-            : '持续按住手腕时面板打开……一旦移开手，面板会立刻消失，无法阅读！'
+            ? 'Opened while holding hand still… release hand and it closes immediately.'
+            : '按住手腕时面板打开……松手移开即刻消失，无法自然阅读。'
         )
       }
     } else {
@@ -153,11 +138,11 @@ const VRWristSimulator: React.FC<{ lang: Lang }> = ({ lang }) => {
         setLog(
           next
             ? lang === 'en'
-              ? 'TOGGLED OPEN: External trigger + Parent Constraint ignores hand-layer changes; move hand away freely to read.'
-              : '切换开启：外置触发器 + Parent Constraint 免疫手部 Layer 变化，移开手即可从容滚动阅读！'
+              ? 'TOGGLED OPEN: External trigger + Parent Constraint ignores hand-layer changes; move hand away freely.'
+              : '切换开启：外置触发器 + Parent Constraint 免疫手部 Layer 变化，移开手即可从容浏览。'
             : lang === 'en'
             ? 'TOGGLED CLOSED: Second wrist tap cleanly dismissed the Mission Panel.'
-            : '切换关闭：再次轻触手腕，任务面板干净收起。'
+            : '切换关闭：再次轻触手腕，任务面板收起。'
         )
         return next
       })
@@ -169,8 +154,8 @@ const VRWristSimulator: React.FC<{ lang: Lang }> = ({ lang }) => {
     if (mode === 'buggy' && !handLayerGrabbing) {
       setLog(
         lang === 'en'
-          ? 'PANEL LOST ON EXIT: Player moved hand away to read → OnTriggerExit closed the UI!'
-          : '移开即消失：玩家移开手准备看任务 → OnTriggerExit 瞬间关闭了界面！'
+          ? 'PANEL LOST ON EXIT: Player moved hand away to read → OnTriggerExit closed the UI.'
+          : '移开即消失：玩家移开手准备阅读 → OnTriggerExit 瞬间关闭界面。'
       )
     }
   }
@@ -183,24 +168,20 @@ const VRWristSimulator: React.FC<{ lang: Lang }> = ({ lang }) => {
   ]
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      {/* Controls & Explanation */}
-      <div className="lg:col-span-5 space-y-4">
-        <div className="flex items-center justify-between">
-          <span className="font-mono text-xs uppercase tracking-wider text-amber-400">
-            Naughty Cat · Meta Quest 3S
-          </span>
-          <span className="font-mono text-[11px] text-slate-400">Unity + Auto Hand VR</span>
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="lg:col-span-5 space-y-5">
+        <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-wider">
+          <span className="text-sky-400">Naughty Cat · Quest 3S</span>
+          <span className="text-slate-500">Auto Hand VR</span>
         </div>
 
-        <h3 className="font-display text-xl font-bold text-white">
+        <h3 className="font-display text-xl font-semibold text-white">
           {lang === 'en'
             ? 'VR Wrist Trigger Hierarchy & Toggle Fix'
             : 'VR 腕部触发器层级解耦与切换式界面修复'}
         </h3>
 
-        {/* Mode Toggle */}
-        <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#090b10] border border-white/10">
+        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-full bg-[#05070a] border border-white/10">
           <button
             type="button"
             onClick={() => {
@@ -208,17 +189,17 @@ const VRWristSimulator: React.FC<{ lang: Lang }> = ({ lang }) => {
               setPanelToggledOpen(false)
               setLog(
                 lang === 'en'
-                  ? 'Switched to BEFORE: Trigger nested in hand hierarchy + Hold-to-Open.'
-                  : '已切换至【修复前】：触发器嵌套在手部层级 + 按住才显示。'
+                  ? 'BEFORE: Trigger nested in hand hierarchy + Hold-to-Open.'
+                  : '【修复前】：触发器嵌套在手部层级 + 按住才显示。'
               )
             }}
-            className={`rounded-lg py-2 px-3 text-xs font-semibold transition-all cursor-pointer ${
+            className={`rounded-full py-2 px-3 text-xs font-medium transition-all cursor-pointer ${
               mode === 'buggy'
-                ? 'bg-rose-500/20 text-rose-200 border border-rose-400/40'
+                ? 'bg-rose-500/20 text-rose-200 border border-rose-400/35'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            {lang === 'en' ? 'Before (Buggy)' : '修复前（层级冲突）'}
+            {lang === 'en' ? 'Before (Buggy)' : '修复前'}
           </button>
           <button
             type="button"
@@ -226,96 +207,91 @@ const VRWristSimulator: React.FC<{ lang: Lang }> = ({ lang }) => {
               setMode('fixed')
               setLog(
                 lang === 'en'
-                  ? 'Switched to AFTER: External Trigger + Parent Constraint + Toggle.'
-                  : '已切换至【修复后】：外置触发器 + Parent Constraint + 单触开关。'
+                  ? 'AFTER: External Trigger + Parent Constraint + Toggle.'
+                  : '【修复后】：外置触发器 + Parent Constraint + 单触开关。'
               )
             }}
-            className={`rounded-lg py-2 px-3 text-xs font-semibold transition-all cursor-pointer ${
+            className={`rounded-full py-2 px-3 text-xs font-medium transition-all cursor-pointer ${
               mode === 'fixed'
-                ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
+                ? 'bg-sky-400/20 text-sky-200 border border-sky-400/40'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            {lang === 'en' ? 'After (Fixed)' : '修复后（Parent Constraint）'}
+            {lang === 'en' ? 'After (Fixed)' : '修复后'}
           </button>
         </div>
 
-        {/* Runtime Auto Hand Layer simulation */}
-        <div className="rounded-xl border border-white/10 bg-[#121723] p-3.5 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-200">
-              {lang === 'en' ? 'Auto Hand Runtime Layer' : 'Auto Hand 运行时手部 Layer'}
+        <div className="rounded-xl border border-white/[0.08] bg-[#0b0f17] p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs text-slate-300">
+              {lang === 'en' ? 'Auto Hand Runtime Layer' : '运行时手部 Layer'}
             </span>
             <button
               type="button"
               onClick={() => setHandLayerGrabbing((v) => !v)}
-              className={`rounded-md px-2.5 py-1 font-mono text-[11px] border cursor-pointer transition-all ${
+              className={`rounded-full px-3 py-1 font-mono text-[10px] border cursor-pointer transition-all ${
                 handLayerGrabbing
-                  ? 'border-amber-400/40 bg-amber-400/15 text-amber-200'
-                  : 'border-slate-600 bg-slate-800 text-slate-300'
+                  ? 'border-sky-400/40 bg-sky-400/10 text-sky-200'
+                  : 'border-white/10 bg-white/5 text-slate-300'
               }`}
             >
-              {handLayerGrabbing ? 'Layer: Grabbing (Mutated)' : 'Layer: Default'}
+              {handLayerGrabbing ? 'Layer: Grabbing' : 'Layer: Default'}
             </button>
           </div>
 
-          <div className="font-mono text-[11px] leading-relaxed rounded-lg bg-[#090b10] p-2.5 text-slate-300 border border-white/5">
+          <div className="font-mono text-[11px] leading-relaxed rounded-lg bg-[#05070a] p-3 text-slate-400 border border-white/[0.05]">
             {mode === 'buggy' ? (
               <>
-                <div className="text-slate-400">LeftHand (Layer: {handLayerGrabbing ? 'Grabbing' : 'Default'})</div>
+                <div>LeftHand (Layer: {handLayerGrabbing ? 'Grabbing' : 'Default'})</div>
                 <div className="pl-4 text-rose-300">
-                  └─ WatchTrigger <span className="text-rose-400/80">[inherits Layer!]</span>
+                  └─ WatchTrigger <span className="text-rose-400/70">[inherits Layer]</span>
                 </div>
               </>
             ) : (
               <>
-                <div className="text-slate-400">LeftHand (Layer: {handLayerGrabbing ? 'Grabbing' : 'Default'})</div>
-                <div className="pl-4 text-slate-500">└─ WatchAnchorRef</div>
-                <div className="text-emerald-300">
-                  WatchTrigger_External <span className="text-emerald-400/80">[ParentConstraint → Ref]</span>
+                <div>LeftHand (Layer: {handLayerGrabbing ? 'Grabbing' : 'Default'})</div>
+                <div className="pl-4 text-slate-600">└─ WatchAnchorRef</div>
+                <div className="text-sky-300">
+                  WatchTrigger_External <span className="text-sky-400/70">[ParentConstraint]</span>
                 </div>
               </>
             )}
           </div>
         </div>
 
-        {/* Status Log */}
         <div
-          className={`flex items-start gap-2.5 rounded-xl border p-3 text-xs leading-relaxed ${
+          className={`flex items-start gap-2.5 rounded-xl border p-3.5 text-xs leading-relaxed ${
             mode === 'buggy'
-              ? 'border-rose-500/30 bg-rose-500/10 text-rose-200'
-              : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
+              ? 'border-rose-500/25 bg-rose-500/[0.07] text-rose-200'
+              : 'border-sky-400/25 bg-sky-400/[0.07] text-sky-100'
           }`}
         >
           {mode === 'buggy' ? (
             <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-rose-400" />
           ) : (
-            <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-emerald-400" />
+            <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-sky-400" />
           )}
           <span>{log}</span>
         </div>
       </div>
 
-      {/* Interactive VR Viewport Area */}
-      <div className="lg:col-span-7 rounded-2xl border border-white/10 bg-gradient-to-br from-[#131926] to-[#0b0e16] p-5 relative overflow-hidden">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-center min-h-[260px]">
-          {/* Left Wrist + Touch Button */}
-          <div className="flex flex-col items-center justify-center gap-4">
-            <div className="relative flex items-center justify-center w-44 h-44 rounded-full border border-dashed border-white/15 bg-[#090b10]/70">
-              {/* Stylized VR Paw/Wrist */}
-              <div className="w-28 h-12 rounded-full bg-gradient-to-r from-amber-200/80 to-amber-400/80 shadow-inner flex items-center justify-center relative">
+      <div className="lg:col-span-7 rounded-2xl border border-white/[0.08] bg-[#05070a] p-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center min-h-[260px]">
+          <div className="flex flex-col items-center justify-center gap-5">
+            <div className="relative flex items-center justify-center w-44 h-44 rounded-full border border-white/[0.08] bg-[#0a0e16]">
+              <div className="w-28 h-11 rounded-full bg-gradient-to-r from-slate-600 to-slate-400 flex items-center justify-center relative">
                 <div
-                  className={`w-10 h-10 rounded-xl border-2 flex items-center justify-center transition-all ${
+                  className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-all ${
                     isTouching
-                      ? 'scale-110 border-amber-300 bg-amber-400/30 shadow-[0_0_24px_rgba(245,166,35,0.6)]'
-                      : 'border-slate-700 bg-slate-900'
+                      ? 'scale-110 border-sky-300 bg-sky-400/30 shadow-[0_0_24px_rgba(82,178,232,0.5)]'
+                      : 'border-white/20 bg-[#05070a]'
                   }`}
                 >
-                  <div className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping" />
+                  <div className="w-2 h-2 rounded-full bg-sky-400 animate-ping" />
                 </div>
               </div>
-              <span className="absolute bottom-3 font-mono text-[10px] text-slate-400">
-                LEFT WRIST WATCH SENSOR
+              <span className="absolute bottom-3.5 font-mono text-[10px] tracking-wider text-slate-500">
+                WRIST SENSOR
               </span>
             </div>
 
@@ -326,35 +302,34 @@ const VRWristSimulator: React.FC<{ lang: Lang }> = ({ lang }) => {
               onMouseLeave={() => isTouching && handleTouchEnd()}
               onTouchStart={handleTouchStart}
               onTouchEnd={handleTouchEnd}
-              className="w-full max-w-[230px] flex items-center justify-center gap-2 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-95 text-[#090b10] font-semibold text-xs py-3 px-4 transition-all shadow-lg cursor-pointer select-none"
+              className="w-full max-w-[230px] flex items-center justify-center gap-2 rounded-full bg-white hover:bg-slate-200 active:scale-95 text-[#05070a] font-semibold text-xs py-3 px-4 transition-all cursor-pointer select-none"
             >
               <Hand className="h-4 w-4" />
               <span>
                 {mode === 'buggy'
                   ? lang === 'en'
                     ? 'Hold to Touch Wrist'
-                    : '按住触碰左手腕（松手即断）'
+                    : '按住触碰左手腕'
                   : lang === 'en'
-                  ? 'Tap Wrist to Toggle Panel'
-                  : '轻触左手腕切换任务面板'}
+                  ? 'Tap Wrist to Toggle'
+                  : '轻触切换任务面板'}
               </span>
             </button>
           </div>
 
-          {/* Floating VR Mission Scroll View */}
           <div className="flex flex-col justify-center">
             <div
               className={`rounded-xl border p-4 transition-all duration-300 ${
                 isPanelVisible
-                  ? 'opacity-100 translate-y-0 border-amber-400/50 bg-[#1a1610]/95 shadow-[0_0_30px_rgba(245,166,35,0.18)]'
-                  : 'opacity-25 translate-y-2 border-white/10 bg-[#0d111a] pointer-events-none'
+                  ? 'opacity-100 translate-y-0 border-sky-400/40 bg-[#0b1019] shadow-[0_0_30px_rgba(82,178,232,0.12)]'
+                  : 'opacity-20 translate-y-2 border-white/10 bg-[#090c12] pointer-events-none'
               }`}
             >
-              <div className="flex items-center justify-between border-b border-amber-400/20 pb-2 mb-3">
-                <span className="font-mono text-xs font-bold tracking-wider text-amber-300">
+              <div className="flex items-center justify-between border-b border-white/10 pb-2 mb-3">
+                <span className="font-mono text-[11px] font-semibold tracking-wider text-sky-300">
                   MISSIONS · SCROLL VIEW
                 </span>
-                <span className="font-mono text-[10px] text-amber-200/70">
+                <span className="font-mono text-[10px] text-slate-400">
                   {completedTasks.length}/{tasks.length}
                 </span>
               </div>
@@ -372,13 +347,13 @@ const VRWristSimulator: React.FC<{ lang: Lang }> = ({ lang }) => {
                       }
                       className={`w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-all cursor-pointer ${
                         done
-                          ? 'bg-emerald-500/15 text-emerald-200 line-through'
-                          : 'bg-white/5 text-slate-200 hover:bg-white/10'
+                          ? 'bg-sky-400/15 text-sky-200 line-through'
+                          : 'bg-white/[0.03] text-slate-300 hover:bg-white/[0.07]'
                       }`}
                     >
                       <CheckCircle2
                         className={`h-3.5 w-3.5 shrink-0 ${
-                          done ? 'text-emerald-400' : 'text-slate-500'
+                          done ? 'text-sky-400' : 'text-slate-600'
                         }`}
                       />
                       <span>{t[lang]}</span>
@@ -387,16 +362,16 @@ const VRWristSimulator: React.FC<{ lang: Lang }> = ({ lang }) => {
                 })}
               </div>
               {completedTasks.length === tasks.length && (
-                <div className="mt-3 rounded-lg bg-emerald-500/20 border border-emerald-400/40 px-2.5 py-1.5 font-mono text-[11px] text-emerald-200 text-center">
+                <div className="mt-3 rounded-lg bg-sky-400/15 border border-sky-400/35 px-2.5 py-1.5 font-mono text-[10px] text-sky-200 text-center">
                   {lang === 'en'
-                    ? 'LevelTaskManager: Teleport Portal Unlocked!'
-                    : 'LevelTaskManager：关卡传送点已解锁！'}
+                    ? 'LevelTaskManager: Teleport Portal Unlocked'
+                    : 'LevelTaskManager：关卡传送点已解锁'}
                 </div>
               )}
             </div>
             {!isPanelVisible && (
-              <p className="mt-2 text-center font-mono text-[11px] text-slate-500">
-                {lang === 'en' ? '[ Panel Hidden ]' : '[ 面板当前不可见 ]'}
+              <p className="mt-2 text-center font-mono text-[10px] tracking-wider text-slate-600">
+                {lang === 'en' ? '[ PANEL HIDDEN ]' : '[ 面板当前不可见 ]'}
               </p>
             )}
           </div>
@@ -439,16 +414,14 @@ const ClimbAnchorSimulator: React.FC<{ lang: Lang }> = ({ lang }) => {
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      <div className="lg:col-span-5 space-y-4">
-        <div className="flex items-center justify-between">
-          <span className="font-mono text-xs uppercase tracking-wider text-rose-400">
-            The Liberation of Ilmyrna · 3D RPG
-          </span>
-          <span className="font-mono text-[11px] text-slate-400">Unity Animator + IK Offset</span>
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="lg:col-span-5 space-y-5">
+        <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-wider">
+          <span className="text-sky-400">Ilmyrna · 3D RPG</span>
+          <span className="text-slate-500">Animator + IK Offset</span>
         </div>
 
-        <h3 className="font-display text-xl font-bold text-white">
+        <h3 className="font-display text-xl font-semibold text-white">
           {lang === 'en'
             ? 'Climb-Anchor Calibration & Ledge Traversal'
             : '攀爬手掌锚点校准与跨点状态机'}
@@ -456,16 +429,15 @@ const ClimbAnchorSimulator: React.FC<{ lang: Lang }> = ({ lang }) => {
 
         <p className="text-xs text-slate-400 leading-relaxed">
           {lang === 'en'
-            ? 'Drag the player offset sliders to recreate the floating/clipping palm bug from the raw store plugin, then calibrate the contact anchor and test lateral transitions.'
-            : '拖动下方角色偏移滑块重现原始插件的手掌悬空/穿模问题，再一键应用校准并测试跨攀爬点的连续横移过渡。'}
+            ? 'Adjust player offsets to recreate the palm misalignment from the raw store plugin, then calibrate the anchor and traverse between ledge points.'
+            : '拖动偏移滑块复现原始插件的手掌悬空/穿模问题，再一键校准并测试跨点连续横移过渡。'}
         </p>
 
-        {/* Sliders */}
-        <div className="space-y-3 rounded-xl border border-white/10 bg-[#121723] p-4">
+        <div className="space-y-4 rounded-xl border border-white/[0.08] bg-[#0b0f17] p-4">
           <div>
-            <div className="flex justify-between font-mono text-xs mb-1">
+            <div className="flex justify-between font-mono text-xs mb-1.5">
               <span className="text-slate-300">Player Offset X</span>
-              <span className={Math.abs(offsetX) <= 4 ? 'text-emerald-400' : 'text-rose-300'}>
+              <span className={Math.abs(offsetX) <= 4 ? 'text-sky-300' : 'text-rose-300'}>
                 {offsetX > 0 ? `+${offsetX}` : offsetX} cm
               </span>
             </div>
@@ -475,14 +447,14 @@ const ClimbAnchorSimulator: React.FC<{ lang: Lang }> = ({ lang }) => {
               max={40}
               value={offsetX}
               onChange={(e) => setOffsetX(Number(e.target.value))}
-              className="w-full accent-rose-400 cursor-pointer"
+              className="w-full accent-sky-400 cursor-pointer"
             />
           </div>
 
           <div>
-            <div className="flex justify-between font-mono text-xs mb-1">
+            <div className="flex justify-between font-mono text-xs mb-1.5">
               <span className="text-slate-300">Player Offset Y</span>
-              <span className={Math.abs(offsetY) <= 4 ? 'text-emerald-400' : 'text-rose-300'}>
+              <span className={Math.abs(offsetY) <= 4 ? 'text-sky-300' : 'text-rose-300'}>
                 {offsetY > 0 ? `+${offsetY}` : offsetY} cm
               </span>
             </div>
@@ -492,7 +464,7 @@ const ClimbAnchorSimulator: React.FC<{ lang: Lang }> = ({ lang }) => {
               max={40}
               value={offsetY}
               onChange={(e) => setOffsetY(Number(e.target.value))}
-              className="w-full accent-rose-400 cursor-pointer"
+              className="w-full accent-sky-400 cursor-pointer"
             />
           </div>
 
@@ -500,89 +472,77 @@ const ClimbAnchorSimulator: React.FC<{ lang: Lang }> = ({ lang }) => {
             <button
               type="button"
               onClick={applyCalibration}
-              className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 py-2 px-3 text-xs font-semibold text-emerald-200 cursor-pointer transition-all"
+              className="flex-1 flex items-center justify-center gap-1.5 rounded-full bg-white hover:bg-slate-200 py-2.5 px-3 text-xs font-semibold text-[#05070a] cursor-pointer transition-all"
             >
               <Crosshair className="h-3.5 w-3.5" />
-              <span>{lang === 'en' ? 'Apply Calibrated Anchor' : '应用锚点校准'}</span>
+              <span>{lang === 'en' ? 'Apply Calibration' : '应用锚点校准'}</span>
             </button>
             <button
               type="button"
               onClick={nextAnchor}
-              className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 py-2 px-3 text-xs font-semibold text-rose-200 cursor-pointer transition-all"
+              className="flex-1 flex items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/[0.09] py-2.5 px-3 text-xs font-medium text-white cursor-pointer transition-all"
             >
               <Play className="h-3.5 w-3.5" />
-              <span>{lang === 'en' ? 'Traverse Next Point' : '横移至下一点'}</span>
+              <span>{lang === 'en' ? 'Next Anchor' : '横移下一点'}</span>
             </button>
           </div>
         </div>
 
-        {/* Live Telemetry */}
-        <div className="grid grid-cols-3 gap-2 font-mono text-[11px]">
-          <div className="rounded-lg border border-white/10 bg-[#090b10] p-2.5">
-            <div className="text-slate-500">ERROR</div>
-            <div className={isAligned ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
+        <div className="grid grid-cols-3 gap-2.5 font-mono text-[11px]">
+          <div className="rounded-xl border border-white/[0.08] bg-[#05070a] p-3">
+            <div className="text-[10px] text-slate-500">ERROR</div>
+            <div className={isAligned ? 'text-sky-300 font-semibold' : 'text-rose-400 font-semibold'}>
               {alignmentError} cm
             </div>
           </div>
-          <div className="rounded-lg border border-white/10 bg-[#090b10] p-2.5">
-            <div className="text-slate-500">STATE</div>
-            <div className="text-sky-300 font-bold">{animState}</div>
+          <div className="rounded-xl border border-white/[0.08] bg-[#05070a] p-3">
+            <div className="text-[10px] text-slate-500">STATE</div>
+            <div className="text-slate-200 font-semibold">{animState}</div>
           </div>
-          <div className="rounded-lg border border-white/10 bg-[#090b10] p-2.5">
-            <div className="text-slate-500">TARGET</div>
-            <div className="text-amber-300 font-bold">{currentAnchor.label}</div>
+          <div className="rounded-xl border border-white/[0.08] bg-[#05070a] p-3">
+            <div className="text-[10px] text-slate-500">TARGET</div>
+            <div className="text-slate-200 font-semibold">{currentAnchor.label}</div>
           </div>
         </div>
       </div>
 
-      {/* Interactive SVG Climb Ledge Canvas */}
-      <div className="lg:col-span-7 rounded-2xl border border-white/10 bg-[#0a0e17] p-4">
-        <svg viewBox="0 0 520 280" className="w-full h-auto rounded-xl bg-[#0d1422]">
-          {/* Sky & Island backdrop */}
-          <defs>
-            <linearGradient id="ledgeWood" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#6e472b" />
-              <stop offset="100%" stopColor="#432918" />
-            </linearGradient>
-          </defs>
-          {/* Wooden fortress wall */}
-          <rect x="40" y="90" width="440" height="170" rx="8" fill="#1b2438" stroke="#2c3a57" />
-          <path d="M55 120 L140 120 L260 102 L375 124 L465 118 L465 136 L375 142 L260 120 L140 138 L55 138 Z" fill="url(#ledgeWood)" />
-
-          {/* Climb path dotted guide */}
+      <div className="lg:col-span-7 rounded-2xl border border-white/[0.08] bg-[#05070a] p-4">
+        <svg viewBox="0 0 520 280" className="w-full h-auto rounded-xl bg-[#080c14]">
+          <rect x="40" y="90" width="440" height="170" rx="8" fill="#0f1522" stroke="#1e293b" />
+          <path
+            d="M55 120 L140 120 L260 102 L375 124 L465 118 L465 134 L375 140 L260 118 L140 136 L55 136 Z"
+            fill="#273449"
+            stroke="#475569"
+            strokeWidth="1"
+          />
           <polyline
             points="140,120 260,102 375,124"
             fill="none"
-            stroke="#ff6b8b"
-            strokeWidth="2"
-            strokeDasharray="6 6"
+            stroke="#52b2e8"
+            strokeWidth="1.5"
+            strokeDasharray="5 5"
             opacity="0.55"
           />
 
-          {/* Climb Anchors */}
           {anchors.map((a, idx) => {
             const active = idx === anchorIndex
             return (
-              <g
-                key={a.label}
-                onClick={() => setAnchorIndex(idx)}
-                className="cursor-pointer"
-              >
+              <g key={a.label} onClick={() => setAnchorIndex(idx)} className="cursor-pointer">
                 <circle
                   cx={a.x}
                   cy={a.y}
-                  r={active ? 14 : 9}
-                  fill={active ? 'rgba(255,107,139,0.22)' : 'rgba(255,255,255,0.06)'}
-                  stroke={active ? '#ff6b8b' : '#64748b'}
-                  strokeWidth="2"
+                  r={active ? 13 : 8}
+                  fill={active ? 'rgba(82,178,232,0.18)' : 'rgba(255,255,255,0.04)'}
+                  stroke={active ? '#52b2e8' : '#475569'}
+                  strokeWidth="1.5"
                 />
-                <circle cx={a.x} cy={a.y} r="3.5" fill={active ? '#ff6b8b' : '#94a3b8'} />
+                <circle cx={a.x} cy={a.y} r="3" fill={active ? '#7dd3fc' : '#64748b'} />
                 <text
                   x={a.x}
                   y={a.y - 20}
                   textAnchor="middle"
-                  fill={active ? '#fda4af' : '#64748b'}
-                  fontSize="11"
+                  fill={active ? '#93c5fd' : '#64748b'}
+                  fontSize="10"
                   fontFamily="JetBrains Mono, monospace"
                 >
                   {a.label}
@@ -591,67 +551,56 @@ const ClimbAnchorSimulator: React.FC<{ lang: Lang }> = ({ lang }) => {
             )
           })}
 
-          {/* Character Rig positioned by currentAnchor + offsets */}
           <g
             style={{
               transform: `translate(${currentAnchor.x + offsetX}px, ${currentAnchor.y + offsetY}px)`,
               transition: 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)',
             }}
           >
-            {/* Error vector line from palm to real anchor */}
             {!isAligned && (
               <line
                 x1={0}
                 y1={0}
                 x2={-offsetX}
                 y2={-offsetY}
-                stroke="#f43f5e"
-                strokeWidth="2"
+                stroke="#fb7185"
+                strokeWidth="1.8"
                 strokeDasharray="3 3"
               />
             )}
-            {/* Hands / Palms */}
             <circle
               cx={-14}
               cy={0}
               r={5.5}
-              fill={isAligned ? '#34d399' : '#f43f5e'}
-              stroke="#090b10"
+              fill={isAligned ? '#52b2e8' : '#fb7185'}
+              stroke="#05070a"
               strokeWidth="1.5"
             />
             <circle
               cx={14}
               cy={0}
               r={5.5}
-              fill={isAligned ? '#34d399' : '#f43f5e'}
-              stroke="#090b10"
+              fill={isAligned ? '#52b2e8' : '#fb7185'}
+              stroke="#05070a"
               strokeWidth="1.5"
             />
-            {/* Arms */}
-            <line x1={-14} y1={4} x2={-10} y2={38} stroke="#e2e8f0" strokeWidth="4" strokeLinecap="round" />
-            <line x1={14} y1={4} x2={10} y2={38} stroke="#e2e8f0" strokeWidth="4" strokeLinecap="round" />
-            {/* Head + Hat silhouette */}
-            <circle cx={0} cy={22} r={12} fill="#cbd5e1" />
-            <ellipse cx={0} cy={13} rx={19} ry={5} fill="#334155" stroke="#94a3b8" strokeWidth="1" />
-            {/* Torso */}
-            <rect x={-13} y={36} width={26} height={36} rx={8} fill="#475569" stroke="#cbd5e1" strokeWidth="1.5" />
-            {/* Legs */}
-            <line x1={-6} y1={72} x2={-9} y2={106} stroke="#94a3b8" strokeWidth="5" strokeLinecap="round" />
-            <line x1={6} y1={72} x2={9} y2={106} stroke="#94a3b8" strokeWidth="5" strokeLinecap="round" />
+            <line x1={-14} y1={4} x2={-10} y2={38} stroke="#cbd5e1" strokeWidth="3.5" strokeLinecap="round" />
+            <line x1={14} y1={4} x2={10} y2={38} stroke="#cbd5e1" strokeWidth="3.5" strokeLinecap="round" />
+            <circle cx={0} cy={22} r={11.5} fill="#e2e8f0" />
+            <rect x={-12} y={36} width={24} height={35} rx={7} fill="#334155" stroke="#94a3b8" strokeWidth="1.2" />
+            <line x1={-6} y1={71} x2={-9} y2={105} stroke="#94a3b8" strokeWidth="4.5" strokeLinecap="round" />
+            <line x1={6} y1={71} x2={9} y2={105} stroke="#94a3b8" strokeWidth="4.5" strokeLinecap="round" />
           </g>
 
-          {/* Status Banner */}
-          <rect x="16" y="16" width="235" height="28" rx="6" fill="#090b10" opacity="0.85" />
+          <rect x="16" y="16" width="230" height="26" rx="13" fill="#05070a" opacity="0.9" />
           <text
             x="28"
-            y="34"
-            fill={isAligned ? '#34d399' : '#fb7185'}
-            fontSize="11"
+            y="33"
+            fill={isAligned ? '#7dd3fc' : '#fb7185'}
+            fontSize="10.5"
             fontFamily="JetBrains Mono, monospace"
           >
-            {isAligned
-              ? '✓ PALM CONTACT CALIBRATED'
-              : '✕ PALM MISALIGNED FROM ANCHOR'}
+            {isAligned ? '✓ PALM CONTACT CALIBRATED' : '✕ PALM MISALIGNED FROM ANCHOR'}
           </text>
         </svg>
       </div>
@@ -684,14 +633,12 @@ const CoopGatePoolSimulator: React.FC<{ lang: Lang }> = ({ lang }) => {
     const spawnCount = 4
     setWave((w) => w + 1)
     if (syncMode === 'fixed') {
-      // Reuse from pool
       const reused = Math.min(pooledEnemies, spawnCount)
       const newlyCreated = spawnCount - reused
       setPooledEnemies((p) => p - reused)
       setTotalInstantiated((t) => t + newlyCreated)
       setActiveEnemies((a) => a + spawnCount)
     } else {
-      // Naive instantiate every wave
       setTotalInstantiated((t) => t + spawnCount)
       setActiveEnemies((a) => a + spawnCount)
     }
@@ -715,35 +662,33 @@ const CoopGatePoolSimulator: React.FC<{ lang: Lang }> = ({ lang }) => {
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      <div className="lg:col-span-5 space-y-4">
-        <div className="flex items-center justify-between">
-          <span className="font-mono text-xs uppercase tracking-wider text-amber-400">
-            DUNESHARD · Photon PUN 2 Co-op
-          </span>
-          <span className="font-mono text-[11px] text-slate-400">2-Client Sync + Pool</span>
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="lg:col-span-5 space-y-5">
+        <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-wider">
+          <span className="text-sky-400">DUNESHARD · Photon PUN 2</span>
+          <span className="text-slate-500">2-Client Sync + Pool</span>
         </div>
 
-        <h3 className="font-display text-xl font-bold text-white">
+        <h3 className="font-display text-xl font-semibold text-white">
           {lang === 'en'
             ? 'Dual-Client Encounter Gate & Enemy Object Pool'
             : '双客户端联机封门同步与敌人对象池复用'}
         </h3>
 
-        <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#090b10] border border-white/10">
+        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-full bg-[#05070a] border border-white/10">
           <button
             type="button"
             onClick={() => {
               setSyncMode('buggy')
               setActiveEnemies(0)
             }}
-            className={`rounded-lg py-2 px-3 text-xs font-semibold transition-all cursor-pointer ${
+            className={`rounded-full py-2 px-3 text-xs font-medium transition-all cursor-pointer ${
               syncMode === 'buggy'
-                ? 'bg-rose-500/20 text-rose-200 border border-rose-400/40'
+                ? 'bg-rose-500/20 text-rose-200 border border-rose-400/35'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            {lang === 'en' ? 'Early Build (1-Client Lock)' : '早期版（单人误封门）'}
+            {lang === 'en' ? '1-Client Bug' : '早期单人误封门'}
           </button>
           <button
             type="button"
@@ -751,30 +696,29 @@ const CoopGatePoolSimulator: React.FC<{ lang: Lang }> = ({ lang }) => {
               setSyncMode('fixed')
               setActiveEnemies(0)
             }}
-            className={`rounded-lg py-2 px-3 text-xs font-semibold transition-all cursor-pointer ${
+            className={`rounded-full py-2 px-3 text-xs font-medium transition-all cursor-pointer ${
               syncMode === 'fixed'
-                ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
+                ? 'bg-sky-400/20 text-sky-200 border border-sky-400/40'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            {lang === 'en' ? 'Fixed (Dual-Sync + Pool)' : '修复版（双端同步+对象池）'}
+            {lang === 'en' ? 'Dual-Sync + Pool' : '双端同步 + 对象池'}
           </button>
         </div>
 
-        {/* Client movement toggles */}
         <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={() => !gateLocked && setP1InRoom((v) => !v)}
             disabled={gateLocked}
-            className={`rounded-xl border p-3 text-left transition-all cursor-pointer disabled:opacity-50 ${
+            className={`rounded-xl border p-3 text-left transition-all cursor-pointer disabled:opacity-45 ${
               p1InRoom
-                ? 'border-sky-400/50 bg-sky-500/15 text-sky-100'
-                : 'border-white/10 bg-[#121723] text-slate-300'
+                ? 'border-sky-400/45 bg-sky-400/10 text-sky-100'
+                : 'border-white/10 bg-[#0b0f17] text-slate-400'
             }`}
           >
             <div className="font-mono text-[10px] text-sky-300">CLIENT 1 (EDITOR)</div>
-            <div className="text-xs font-semibold mt-0.5">
+            <div className="text-xs font-medium mt-0.5">
               {p1InRoom
                 ? lang === 'en'
                   ? 'Inside Room'
@@ -789,14 +733,14 @@ const CoopGatePoolSimulator: React.FC<{ lang: Lang }> = ({ lang }) => {
             type="button"
             onClick={() => !gateLocked && setP2InRoom((v) => !v)}
             disabled={gateLocked}
-            className={`rounded-xl border p-3 text-left transition-all cursor-pointer disabled:opacity-50 ${
+            className={`rounded-xl border p-3 text-left transition-all cursor-pointer disabled:opacity-45 ${
               p2InRoom
-                ? 'border-amber-400/50 bg-amber-500/15 text-amber-100'
-                : 'border-white/10 bg-[#121723] text-slate-300'
+                ? 'border-sky-400/45 bg-sky-400/10 text-sky-100'
+                : 'border-white/10 bg-[#0b0f17] text-slate-400'
             }`}
           >
-            <div className="font-mono text-[10px] text-amber-300">CLIENT 2 (BUILD)</div>
-            <div className="text-xs font-semibold mt-0.5">
+            <div className="font-mono text-[10px] text-slate-300">CLIENT 2 (BUILD)</div>
+            <div className="text-xs font-medium mt-0.5">
               {p2InRoom
                 ? lang === 'en'
                   ? 'Inside Room'
@@ -813,50 +757,49 @@ const CoopGatePoolSimulator: React.FC<{ lang: Lang }> = ({ lang }) => {
             type="button"
             onClick={startWave}
             disabled={syncMode === 'fixed' ? !(p1InRoom && p2InRoom) : !(p1InRoom || p2InRoom)}
-            className="flex-1 rounded-lg bg-amber-400 hover:bg-amber-300 disabled:bg-slate-700 disabled:text-slate-400 text-[#090b10] font-semibold text-xs py-2.5 px-3 cursor-pointer transition-all"
+            className="flex-1 rounded-full bg-white hover:bg-slate-200 disabled:bg-white/10 disabled:text-slate-500 text-[#05070a] font-semibold text-xs py-2.5 px-4 cursor-pointer transition-all"
           >
-            {lang === 'en' ? 'Trigger Encounter Wave (+4)' : '触发遭遇战刷怪 (+4)'}
+            {lang === 'en' ? 'Trigger Wave (+4)' : '触发刷怪 (+4)'}
           </button>
           <button
             type="button"
             onClick={clearWave}
             disabled={activeEnemies === 0}
-            className="rounded-lg border border-emerald-400/40 bg-emerald-500/15 hover:bg-emerald-500/25 disabled:opacity-40 text-emerald-200 font-semibold text-xs py-2.5 px-3 cursor-pointer transition-all"
+            className="rounded-full border border-sky-400/35 bg-sky-400/10 hover:bg-sky-400/20 disabled:opacity-35 text-sky-200 font-medium text-xs py-2.5 px-4 cursor-pointer transition-all"
           >
-            {lang === 'en' ? 'Clear Wave' : '清怪开路'}
+            {lang === 'en' ? 'Clear Wave' : '清怪回收'}
           </button>
           <button
             type="button"
             onClick={resetSim}
-            className="rounded-lg border border-white/10 bg-[#121723] hover:border-white/25 p-2.5 text-slate-300 cursor-pointer"
+            className="rounded-full border border-white/10 bg-[#0b0f17] hover:border-white/25 p-2.5 text-slate-300 cursor-pointer"
             title="Reset"
           >
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className="h-3.5 w-3.5" />
           </button>
         </div>
 
         {isPlayerLockedOut && (
-          <div className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-500/15 p-3 text-xs text-rose-200">
+          <div className="flex items-start gap-2 rounded-xl border border-rose-500/35 bg-rose-500/10 p-3 text-xs text-rose-200">
             <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400 mt-0.5" />
             <span>
               {lang === 'en'
-                ? 'DESYNC BUG REPRODUCED: Barrier closed on single-client entry—teammate is stranded outside!'
-                : '已复现早期缺陷：仅单人踏入即封锁屏障，另一名客户端队友被锁死在房间外！'}
+                ? 'DESYNC REPRODUCED: Barrier sealed on single-client entry—teammate stranded outside.'
+                : '已复现缺陷：仅单人踏入即封锁屏障，队友被锁死在战区外。'}
             </span>
           </div>
         )}
       </div>
 
-      {/* Tactical Room + Object Pool Visualizer */}
       <div className="lg:col-span-7 space-y-4">
-        <div className="rounded-2xl border border-white/10 bg-[#12100d] p-5 relative overflow-hidden">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#05070a] p-5">
           <div className="flex items-center justify-between mb-4 font-mono text-[11px]">
-            <span className="text-amber-300/90">TEMPLE ROOM #{Math.max(1, wave)}</span>
+            <span className="text-slate-400">ENCOUNTER ROOM #{Math.max(1, wave)}</span>
             <span
-              className={`px-2 py-0.5 rounded border ${
+              className={`px-2.5 py-0.5 rounded-full border text-[10px] ${
                 gateLocked
-                  ? 'border-rose-400/50 bg-rose-500/15 text-rose-200'
-                  : 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200'
+                  ? 'border-rose-400/45 bg-rose-500/10 text-rose-200'
+                  : 'border-sky-400/40 bg-sky-400/10 text-sky-200'
               }`}
             >
               {gateLocked ? 'BARRIER SEALED' : 'ROUTE OPEN'}
@@ -864,17 +807,16 @@ const CoopGatePoolSimulator: React.FC<{ lang: Lang }> = ({ lang }) => {
           </div>
 
           <div className="grid grid-cols-12 gap-3 items-center min-h-[145px]">
-            {/* Entry Corridor */}
-            <div className="col-span-4 rounded-xl border border-dashed border-white/15 bg-[#0a0b10] p-3 h-full flex flex-col justify-center gap-2">
-              <div className="font-mono text-[10px] text-slate-500 text-center">OUTSIDE CORRIDOR</div>
+            <div className="col-span-4 rounded-xl border border-dashed border-white/12 bg-[#090c12] p-3 h-full flex flex-col justify-center gap-2">
+              <div className="font-mono text-[10px] text-slate-500 text-center">CORRIDOR</div>
               <div className="flex flex-wrap justify-center gap-2">
                 {!p1InRoom && (
-                  <span className="rounded-full bg-sky-500/20 border border-sky-400/60 px-2.5 py-1 font-mono text-[11px] text-sky-200">
+                  <span className="rounded-full bg-sky-400/15 border border-sky-400/50 px-2.5 py-0.5 font-mono text-[11px] text-sky-200">
                     P1
                   </span>
                 )}
                 {!p2InRoom && (
-                  <span className="rounded-full bg-amber-500/20 border border-amber-400/60 px-2.5 py-1 font-mono text-[11px] text-amber-200">
+                  <span className="rounded-full bg-white/10 border border-white/25 px-2.5 py-0.5 font-mono text-[11px] text-slate-200">
                     P2
                   </span>
                 )}
@@ -884,74 +826,71 @@ const CoopGatePoolSimulator: React.FC<{ lang: Lang }> = ({ lang }) => {
               </div>
             </div>
 
-            {/* Energy Barrier */}
-            <div className="col-span-1 flex flex-col items-center justify-center h-full">
+            <div className="col-span-1 flex items-center justify-center h-full">
               <div
-                className={`w-2.5 h-28 rounded-full transition-all duration-300 ${
+                className={`w-2 h-24 rounded-full transition-all duration-300 ${
                   gateLocked
-                    ? 'bg-rose-500 shadow-[0_0_18px_rgba(244,63,94,0.8)]'
-                    : 'bg-emerald-500/30 border border-dashed border-emerald-400/50'
+                    ? 'bg-rose-500 shadow-[0_0_16px_rgba(244,63,94,0.75)]'
+                    : 'bg-sky-400/25 border border-dashed border-sky-400/45'
                 }`}
               />
             </div>
 
-            {/* Combat Arena */}
-            <div className="col-span-7 rounded-xl border border-amber-500/25 bg-gradient-to-br from-amber-950/30 to-[#0d1018] p-3.5 h-full flex flex-col justify-between">
-              <div className="font-mono text-[10px] text-amber-300/70">SHARED ENCOUNTER ARENA</div>
+            <div className="col-span-7 rounded-xl border border-white/10 bg-[#0b1019] p-3.5 h-full flex flex-col justify-between">
+              <div className="font-mono text-[10px] text-slate-500">SHARED COMBAT ARENA</div>
               <div className="flex flex-wrap items-center gap-2 my-2">
                 {p1InRoom && (
-                  <span className="rounded-full bg-sky-500/25 border border-sky-400 px-2.5 py-1 font-mono text-[11px] text-sky-100">
+                  <span className="rounded-full bg-sky-400/20 border border-sky-400/50 px-2.5 py-0.5 font-mono text-[11px] text-sky-100">
                     P1 Ready
                   </span>
                 )}
                 {p2InRoom && (
-                  <span className="rounded-full bg-amber-500/25 border border-amber-400 px-2.5 py-1 font-mono text-[11px] text-amber-100">
+                  <span className="rounded-full bg-white/12 border border-white/25 px-2.5 py-0.5 font-mono text-[11px] text-slate-100">
                     P2 Ready
                   </span>
                 )}
                 {Array.from({ length: activeEnemies }).map((_, i) => (
                   <span
                     key={i}
-                    className="rounded-md bg-rose-500/25 border border-rose-400/60 px-2 py-0.5 font-mono text-[10px] text-rose-200"
+                    className="rounded-full bg-rose-500/20 border border-rose-400/45 px-2 py-0.5 font-mono text-[10px] text-rose-200"
                   >
                     Mob#{i + 1}
                   </span>
                 ))}
               </div>
-              <div className="font-mono text-[10px] text-slate-400">
+              <div className="font-mono text-[10px] text-slate-500">
                 {syncMode === 'fixed' && !(p1InRoom && p2InRoom)
                   ? lang === 'en'
-                    ? 'Waiting for both clients inside before sealing…'
-                    : '等待双客户端全部进入后再封锁屏障…'
+                    ? 'Waiting for both clients before sealing…'
+                    : '等待双客户端全部进入后封锁…'
                   : activeEnemies > 0
                   ? lang === 'en'
-                    ? 'Defeat all enemies to recycle them into pool & reopen route.'
-                    : '击败全部敌人将其回收至对象池并重新开放路线。'
+                    ? 'Clear enemies to recycle into pool.'
+                    : '击败敌人以回收至对象池。'
                   : lang === 'en'
                   ? 'Ready for next wave.'
-                  : '已就绪，可触发下一波遭遇战。'}
+                  : '已就绪。'}
               </div>
             </div>
           </div>
         </div>
 
-        {/* Live Object Pool Metrics */}
         <div className="grid grid-cols-3 gap-3 font-mono text-xs">
-          <div className="rounded-xl border border-white/10 bg-[#090b10] p-3">
-            <div className="text-[10px] text-slate-500">ACTIVE IN ARENA</div>
-            <div className="text-lg font-bold text-rose-300 mt-0.5">{activeEnemies}</div>
+          <div className="rounded-xl border border-white/[0.08] bg-[#05070a] p-3.5">
+            <div className="text-[10px] text-slate-500">ACTIVE</div>
+            <div className="text-lg font-semibold text-rose-300 mt-0.5">{activeEnemies}</div>
           </div>
-          <div className="rounded-xl border border-white/10 bg-[#090b10] p-3">
-            <div className="text-[10px] text-slate-500">IN OBJECT POOL</div>
-            <div className="text-lg font-bold text-emerald-300 mt-0.5">
+          <div className="rounded-xl border border-white/[0.08] bg-[#05070a] p-3.5">
+            <div className="text-[10px] text-slate-500">POOLED</div>
+            <div className="text-lg font-semibold text-sky-300 mt-0.5">
               {syncMode === 'fixed' ? pooledEnemies : 'N/A'}
             </div>
           </div>
-          <div className="rounded-xl border border-white/10 bg-[#090b10] p-3">
-            <div className="text-[10px] text-slate-500">TOTAL INSTANTIATED</div>
+          <div className="rounded-xl border border-white/[0.08] bg-[#05070a] p-3.5">
+            <div className="text-[10px] text-slate-500">INSTANTIATED</div>
             <div
-              className={`text-lg font-bold mt-0.5 ${
-                totalInstantiated > 10 ? 'text-rose-400' : 'text-sky-300'
+              className={`text-lg font-semibold mt-0.5 ${
+                totalInstantiated > 10 ? 'text-rose-400' : 'text-white'
               }`}
             >
               {totalInstantiated}

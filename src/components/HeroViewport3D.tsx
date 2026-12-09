@@ -1,81 +1,104 @@
 import React, { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { Grid3X3, Layers, RotateCcw, Sparkles, Move } from 'lucide-react'
-import type { Lang } from '../data/portfolioData'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
 interface HeroViewport3DProps {
-  accentHex: string
-  activeProjectTitle: string
-  lang: Lang
+  className?: string
 }
 
-export const HeroViewport3D: React.FC<HeroViewport3DProps> = ({
-  accentHex,
-  activeProjectTitle,
-  lang,
-}) => {
+interface MorphData {
+  geometry: THREE.BufferGeometry
+  basePos: Float32Array
+  smileDelta: Float32Array
+  browDelta: Float32Array
+  puckerDelta: Float32Array
+  blinkDelta: Float32Array
+}
+
+// Smooth Gaussian helper for anatomical facial region weights
+function gauss2D(x: number, y: number, cx: number, cy: number, sx: number, sy: number): number {
+  const dx = (x - cx) / sx
+  const dy = (y - cy) / sy
+  return Math.exp(-0.5 * (dx * dx + dy * dy))
+}
+
+function buildProceduralMorphs(
+  geometry: THREE.BufferGeometry,
+  vCenter: THREE.Vector3,
+  normDiv: number
+): MorphData {
+  const posAttr = geometry.attributes.position as THREE.BufferAttribute
+  const count = posAttr.count
+  const basePos = new Float32Array(posAttr.array.length)
+  basePos.set(posAttr.array as Float32Array)
+
+  const smileDelta = new Float32Array(count * 3)
+  const browDelta = new Float32Array(count * 3)
+  const puckerDelta = new Float32Array(count * 3)
+  const blinkDelta = new Float32Array(count * 3)
+
+  // Displacement scale proportional to mesh raw size so amplitudes stay subtle & sculptural
+  const amp = normDiv
+
+  for (let i = 0; i < count; i++) {
+    const x = basePos[i * 3]
+    const y = basePos[i * 3 + 1]
+    const z = basePos[i * 3 + 2]
+
+    // Normalized face coordinates matching our Python landmark scan:
+    //   brows: y ~ +0.09..+0.19, |x| ~ 0.06..0.24
+    //   eyes:  y ~ +0.02..+0.09, |x| ~ 0.08..0.21
+    //   cheeks:y ~ -0.14..+0.02, |x| ~ 0.12..0.28
+    //   mouth: y ~ -0.27..-0.17, |x| ~ 0.00..0.18
+    const nx = (x - vCenter.x) / normDiv
+    const ny = (y - vCenter.y) / normDiv
+    const nz = (z - vCenter.z) / normDiv
+
+    // Only deform front-facing facial regions (avoid moving back/ears)
+    const frontMask = Math.max(0, Math.min(1, (nz - 0.04) / 0.16))
+    if (frontMask <= 0.001) continue
+
+    const signX = nx >= 0 ? 1 : -1
+
+    // 1. Subtle Confident Smile: mouth corners lift & widen slightly, upper cheeks softly puff
+    const wCornerL = gauss2D(nx, ny, -0.12, -0.22, 0.075, 0.055)
+    const wCornerR = gauss2D(nx, ny, 0.12, -0.22, 0.075, 0.055)
+    const wCorner = Math.max(wCornerL, wCornerR) * frontMask
+    const wCheekL = gauss2D(nx, ny, -0.17, -0.07, 0.09, 0.075)
+    const wCheekR = gauss2D(nx, ny, 0.17, -0.07, 0.09, 0.075)
+    const wCheek = Math.max(wCheekL, wCheekR) * frontMask
+
+    smileDelta[i * 3] = signX * wCorner * 0.014 * amp
+    smileDelta[i * 3 + 1] = (wCorner * 0.024 + wCheek * 0.011) * amp
+    smileDelta[i * 3 + 2] = (-wCorner * 0.012 + wCheek * 0.012) * amp
+
+    // 2. Curious Brow Raise: left & right brow ridges lift smoothly
+    const wBrowL = gauss2D(nx, ny, -0.13, 0.12, 0.095, 0.055)
+    const wBrowR = gauss2D(nx, ny, 0.13, 0.12, 0.095, 0.055)
+    const wBrow = Math.max(wBrowL, wBrowR) * frontMask
+    browDelta[i * 3 + 1] = wBrow * 0.022 * amp
+    browDelta[i * 3 + 2] = wBrow * 0.008 * amp
+
+    // 3. Subtle Thoughtful Pucker / Purse (RigX signature micro-expression)
+    const wLips = gauss2D(nx, ny, 0.0, -0.225, 0.11, 0.055) * frontMask
+    puckerDelta[i * 3] = -nx * wLips * 0.12 * amp
+    puckerDelta[i * 3 + 1] = wLips * 0.004 * amp
+    puckerDelta[i * 3 + 2] = wLips * 0.024 * amp
+
+    // 4. Gentle Blink / Eye-Squint: upper eyelids dip slightly
+    const wEyeL = gauss2D(nx, ny, -0.14, 0.065, 0.065, 0.032)
+    const wEyeR = gauss2D(nx, ny, 0.14, 0.065, 0.065, 0.032)
+    const wEye = Math.max(wEyeL, wEyeR) * frontMask
+    blinkDelta[i * 3 + 1] = -wEye * 0.015 * amp
+    blinkDelta[i * 3 + 2] = wEye * 0.005 * amp
+  }
+
+  return { geometry, basePos, smileDelta, browDelta, puckerDelta, blinkDelta }
+}
+
+export const HeroViewport3D: React.FC<HeroViewport3DProps> = ({ className = '' }) => {
   const mountRef = useRef<HTMLDivElement | null>(null)
-  const [wireframe, setWireframe] = useState(false)
-  const [showGrid, setShowGrid] = useState(true)
-  const [showParticles, setShowParticles] = useState(true)
-  const [fps, setFps] = useState(60)
-  const [camAngles, setCamAngles] = useState({ az: 38, el: 22 })
-  const [isDragging, setIsDragging] = useState(false)
   const [webglError, setWebglError] = useState(false)
-
-  const stateRef = useRef({
-    wireframe: false,
-    showGrid: true,
-    showParticles: true,
-    accentColor: new THREE.Color(accentHex),
-    targetRotY: 0.65,
-    targetRotX: 0.32,
-    rotY: 0.65,
-    rotX: 0.32,
-    isPointerDown: false,
-    lastX: 0,
-    lastY: 0,
-    autoSpin: true,
-  })
-
-  useEffect(() => {
-    stateRef.current.wireframe = wireframe
-  }, [wireframe])
-
-  useEffect(() => {
-    stateRef.current.showGrid = showGrid
-  }, [showGrid])
-
-  useEffect(() => {
-    stateRef.current.showParticles = showParticles
-  }, [showParticles])
-
-  useEffect(() => {
-    stateRef.current.accentColor = new THREE.Color(accentHex)
-  }, [accentHex])
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement ||
-        e.metaKey ||
-        e.ctrlKey
-      )
-        return
-      const k = e.key.toLowerCase()
-      if (k === 'w') setWireframe((v) => !v)
-      if (k === 'g') setShowGrid((v) => !v)
-      if (k === 'p') setShowParticles((v) => !v)
-      if (k === 'r') {
-        stateRef.current.targetRotY = 0.65
-        stateRef.current.targetRotX = 0.32
-        stateRef.current.autoSpin = true
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
 
   useEffect(() => {
     const container = mountRef.current
@@ -83,155 +106,183 @@ export const HeroViewport3D: React.FC<HeroViewport3DProps> = ({
 
     let renderer: THREE.WebGLRenderer
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' })
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance',
+      })
     } catch {
       setWebglError(true)
       return
     }
 
-    const width = container.clientWidth || 540
-    const height = container.clientHeight || 440
+    const width = container.clientWidth || 720
+    const height = container.clientHeight || 560
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     renderer.setSize(width, height)
+    renderer.toneMapping = THREE.ACESFilmicToneMapping
+    renderer.toneMappingExposure = 1.28
+    renderer.outputColorSpace = THREE.SRGBColorSpace
     container.innerHTML = ''
     container.appendChild(renderer.domElement)
 
     const scene = new THREE.Scene()
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100)
-    camera.position.set(0, 0.4, 6.2)
+    const camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 100)
+    camera.position.set(0, 0.04, 5.45)
+    camera.lookAt(0, 0.0, 0)
 
-    // Lighting
-    const ambient = new THREE.AmbientLight(0xd8e0f0, 0.65)
-    scene.add(ambient)
+    // =========================================================================
+    // RIGX-INSPIRED SCULPTURAL STUDIO PMREM DOME (NO CRUSHED BLACK VOIDS!)
+    // Broad luminous cool-steel softboxes so every facial plane reads clearly
+    // =========================================================================
+    const pmremGenerator = new THREE.PMREMGenerator(renderer)
+    pmremGenerator.compileEquirectangularShader()
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.55)
-    keyLight.position.set(5, 6, 5)
-    scene.add(keyLight)
+    const envScene = new THREE.Scene()
+    // Mid-dark cool studio dome base (rich depth without crushing facial planes)
+    envScene.background = new THREE.Color(0x0d1522)
 
-    const accentLight = new THREE.PointLight(stateRef.current.accentColor, 4.5, 16)
-    accentLight.position.set(-3.2, 2.2, 3.2)
-    scene.add(accentLight)
+    const addSoftbox = (
+      w: number,
+      h: number,
+      colorHex: number,
+      intensity: number,
+      pos: [number, number, number]
+    ) => {
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, h),
+        new THREE.MeshBasicMaterial({
+          color: new THREE.Color(colorHex).multiplyScalar(intensity),
+          side: THREE.DoubleSide,
+        })
+      )
+      m.position.set(pos[0], pos[1], pos[2])
+      m.lookAt(0, 0, 0)
+      envScene.add(m)
+    }
 
-    const rimLight = new THREE.PointLight(0x56ccf2, 2.2, 16)
-    rimLight.position.set(3.5, -2.5, -2.5)
-    scene.add(rimLight)
+    // Large upper-front beauty dish illuminating forehead, nose bridge, cheekbones & lips
+    addSoftbox(7.0, 4.8, 0xd8eeff, 1.2, [0.4, 3.2, 5.8])
+    // Soft frontal fill card directly in front so front-facing skin planes stay sculpted & readable
+    addSoftbox(6.0, 5.5, 0x5d88b3, 0.56, [0, 0.2, 6.8])
+    // Left icy-cyan wraparound softbox
+    addSoftbox(5.5, 9.0, 0x7bd4ff, 1.9, [-5.4, 0.6, 0.5])
+    // Right cool-blue wraparound softbox
+    addSoftbox(5.5, 9.0, 0x62b7f7, 2.0, [5.4, 0.8, 0.7])
+    // Overhead cool-white specular crown strip
+    addSoftbox(6.0, 3.2, 0xe8f6ff, 1.4, [0, 6.2, 0.8])
+    // Gentle chin/neck upward bounce
+    addSoftbox(7.0, 5.0, 0x2d5074, 0.75, [0, -5.2, 2.5])
 
-    // Root Pivot for orbit
+    const envRT = pmremGenerator.fromScene(envScene, 0.06)
+    scene.environment = envRT.texture
+
+    // Direct sculptural studio lights (balanced key + fill + strong icy-blue dual rims)
+    const hemi = new THREE.HemisphereLight(0xb2d8fa, 0x162940, 0.58)
+    scene.add(hemi)
+
+    const frontKey = new THREE.DirectionalLight(0xeaf5ff, 1.45)
+    frontKey.position.set(1.4, 2.2, 4.8)
+    scene.add(frontKey)
+
+    const softFill = new THREE.DirectionalLight(0x7cb6e6, 0.65)
+    softFill.position.set(-2.6, 0.4, 4.0)
+    scene.add(softFill)
+
+    const leftRim = new THREE.SpotLight(0x6bd0ff, 26, 18, Math.PI * 0.42, 0.75, 1.3)
+    leftRim.position.set(-3.6, 1.0, -1.2)
+    scene.add(leftRim)
+
+    const rightRim = new THREE.SpotLight(0x4ea8f5, 28, 18, Math.PI * 0.42, 0.75, 1.3)
+    rightRim.position.set(3.6, 1.1, -1.0)
+    scene.add(rightRim)
+
+    // Subtle pointer-following sheen light
+    const pointerLight = new THREE.PointLight(0xa3dcff, 3.8, 12, 1.6)
+    pointerLight.position.set(0.4, 0.4, 3.8)
+    scene.add(pointerLight)
+
+    // =========================================================================
+    // SCULPTURAL SATIN GUNMETAL / DARK TITANIUM MATERIAL (RIGX LOOK)
+    // Moody charcoal-steel tone with crisp specular planes & icy-blue edge rim
+    // =========================================================================
+    const satinTitaniumMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(0x253445),
+      metalness: 0.76,
+      roughness: 0.28,
+      clearcoat: 0.5,
+      clearcoatRoughness: 0.22,
+      reflectivity: 0.92,
+      envMapIntensity: 1.38,
+      side: THREE.DoubleSide,
+    })
+
+    // Subtle icy-blue Fresnel edge lift via onBeforeCompile so facial silhouette glows softly
+    satinTitaniumMat.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <dithering_fragment>',
+        `
+        vec3 viewDir = normalize(vViewPosition);
+        float fresnel = pow(1.0 - clamp(abs(dot(normalize(normal), viewDir)), 0.0, 1.0), 2.8);
+        gl_FragColor.rgb += vec3(0.24, 0.62, 0.92) * fresnel * 0.48;
+        #include <dithering_fragment>
+        `
+      )
+    }
+
+    // Pivot group controlled by mouse gaze & subtle breathing
     const pivot = new THREE.Group()
     scene.add(pivot)
 
-    // Central faceted spatial core (represents Real-Time 3D & Gameplay Systems)
-    const coreGeo = new THREE.IcosahedronGeometry(1.18, 1)
-    const coreMat = new THREE.MeshStandardMaterial({
-      color: 0x161c2b,
-      roughness: 0.28,
-      metalness: 0.72,
-      flatShading: true,
-    })
-    const coreMesh = new THREE.Mesh(coreGeo, coreMat)
-    pivot.add(coreMesh)
+    // Measured from face-scan.glb midline profile:
+    // Chin (z=+0.37) projects ahead of forehead (z=+0.18) by ~19 deg.
+    // Pitching the inner mesh forward (+0.32 rad = +18.3 deg) aligns the face
+    // DEAD STRAIGHT when mouse is centered, so moving mouse DOWN looks DOWN!
+    const BASE_PITCH_X = 0.32
 
-    // Glowing edge cage around core
-    const edgeGeo = new THREE.EdgesGeometry(coreGeo)
-    const edgeMat = new THREE.LineBasicMaterial({
-      color: stateRef.current.accentColor,
-      transparent: true,
-      opacity: 0.85,
-    })
-    const edgeLines = new THREE.LineSegments(edgeGeo, edgeMat)
-    edgeLines.scale.setScalar(1.015)
-    coreMesh.add(edgeLines)
+    const morphMeshes: MorphData[] = []
+    let headWrapper: THREE.Group | null = null
+    let isDisposed = false
 
-    // Inner glowing octahedron nucleus
-    const innerGeo = new THREE.OctahedronGeometry(0.55, 0)
-    const innerMat = new THREE.MeshStandardMaterial({
-      color: stateRef.current.accentColor,
-      emissive: stateRef.current.accentColor,
-      emissiveIntensity: 0.9,
-      roughness: 0.2,
-      metalness: 0.4,
-      flatShading: true,
-    })
-    const innerMesh = new THREE.Mesh(innerGeo, innerMat)
-    pivot.add(innerMesh)
+    const loader = new GLTFLoader()
+    loader.load('./assets/face-scan.glb', (gltf) => {
+      if (isDisposed) return
+      const root = gltf.scene
+      const box = new THREE.Box3().setFromObject(root)
+      const center = box.getCenter(new THREE.Vector3())
+      const size = box.getSize(new THREE.Vector3())
+      const maxDim = Math.max(size.x, size.y, size.z)
+      const normScale = maxDim > 0 ? 2.48 / maxDim : 1
 
-    // Orbital gyro rings (XR spatial tracking rings)
-    const ring1Geo = new THREE.TorusGeometry(1.88, 0.022, 12, 96)
-    const ring1Mat = new THREE.MeshStandardMaterial({
-      color: stateRef.current.accentColor,
-      emissive: stateRef.current.accentColor,
-      emissiveIntensity: 0.45,
-      roughness: 0.3,
-      metalness: 0.8,
-    })
-    const ring1 = new THREE.Mesh(ring1Geo, ring1Mat)
-    ring1.rotation.x = Math.PI * 0.36
-    pivot.add(ring1)
+      root.position.sub(center)
+      root.scale.setScalar(normScale)
 
-    const ring2Geo = new THREE.TorusGeometry(2.26, 0.014, 12, 96)
-    const ring2Mat = new THREE.MeshStandardMaterial({
-      color: 0x8ea4d2,
-      roughness: 0.35,
-      metalness: 0.85,
-      transparent: true,
-      opacity: 0.65,
-    })
-    const ring2 = new THREE.Mesh(ring2Geo, ring2Mat)
-    ring2.rotation.x = -Math.PI * 0.28
-    ring2.rotation.y = Math.PI * 0.25
-    pivot.add(ring2)
+      // Apply neutral pitch calibration inside wrapper so pivot (0,0) = dead-straight gaze
+      const calibratedInner = new THREE.Group()
+      calibratedInner.add(root)
+      calibratedInner.rotation.x = BASE_PITCH_X
 
-    // 5 orbiting project-domain nodes (VR, Multiplayer, RPG, FPS, 3D/AI)
-    const nodeGroup = new THREE.Group()
-    pivot.add(nodeGroup)
-    const nodeColors = [0xf5a623, 0x56ccf2, 0xff6b8b, 0x00e5ff, 0xa78bfa]
-    const nodeMeshes: THREE.Mesh[] = []
-    nodeColors.forEach((col, i) => {
-      const g =
-        i % 2 === 0
-          ? new THREE.OctahedronGeometry(0.16, 0)
-          : new THREE.BoxGeometry(0.22, 0.22, 0.22)
-      const m = new THREE.MeshStandardMaterial({
-        color: col,
-        emissive: col,
-        emissiveIntensity: 0.55,
-        roughness: 0.25,
-        metalness: 0.6,
-        flatShading: true,
+      const wrapper = new THREE.Group()
+      wrapper.add(calibratedInner)
+      pivot.add(wrapper)
+      headWrapper = wrapper
+
+      root.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          const m = child as THREE.Mesh
+          m.geometry.computeVertexNormals()
+          m.material = satinTitaniumMat
+
+          // Compute mesh-local bounds for accurate anatomical deformation
+          m.geometry.computeBoundingBox()
+          const mb = m.geometry.boundingBox!
+          const mc = mb.getCenter(new THREE.Vector3())
+          const ms = mb.getSize(new THREE.Vector3())
+          const mMax = Math.max(ms.x, ms.y, ms.z) || 1
+          morphMeshes.push(buildProceduralMorphs(m.geometry, mc, mMax))
+        }
       })
-      const mesh = new THREE.Mesh(g, m)
-      const angle = (i / nodeColors.length) * Math.PI * 2
-      mesh.position.set(Math.cos(angle) * 2.1, Math.sin(angle * 2) * 0.45, Math.sin(angle) * 2.1)
-      nodeGroup.add(mesh)
-      nodeMeshes.push(mesh)
     })
-
-    // Engine spatial reference grid
-    const grid = new THREE.GridHelper(9, 18, 0x3b4a6b, 0x1a2234)
-    grid.position.y = -1.95
-    pivot.add(grid)
-
-    // Floating particle field
-    const particleCount = 160
-    const pPositions = new Float32Array(particleCount * 3)
-    for (let i = 0; i < particleCount; i++) {
-      const r = 2.4 + Math.random() * 2.2
-      const theta = Math.random() * Math.PI * 2
-      const phi = Math.acos(2 * Math.random() - 1)
-      pPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta)
-      pPositions[i * 3 + 1] = r * Math.cos(phi) * 0.72
-      pPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta)
-    }
-    const pGeo = new THREE.BufferGeometry()
-    pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3))
-    const pMat = new THREE.PointsMaterial({
-      color: stateRef.current.accentColor,
-      size: 0.045,
-      transparent: true,
-      opacity: 0.75,
-    })
-    const particles = new THREE.Points(pGeo, pMat)
-    pivot.add(particles)
 
     // Resize observer
     const handleResize = () => {
@@ -246,241 +297,125 @@ export const HeroViewport3D: React.FC<HeroViewport3DProps> = ({
     const ro = new ResizeObserver(handleResize)
     ro.observe(container)
 
-    // Pointer interaction
-    const dom = renderer.domElement
-    const onPointerDown = (e: PointerEvent) => {
-      stateRef.current.isPointerDown = true
-      stateRef.current.autoSpin = false
-      stateRef.current.lastX = e.clientX
-      stateRef.current.lastY = e.clientY
-      setIsDragging(true)
-      dom.setPointerCapture(e.pointerId)
+    // Smooth global window cursor gaze tracking
+    // Right-handed Three.js (+Y up, +Z toward camera):
+    //   cursor RIGHT (nx > 0) -> pivot.rotation.y > 0 (turn right)
+    //   cursor DOWN  (ny > 0) -> pivot.rotation.x > 0 (tilt chin down, look down!)
+    //   cursor UP    (ny < 0) -> pivot.rotation.x < 0 (tilt chin up, look up!)
+    const pointer = {
+      nx: 0,
+      ny: 0,
+      active: false,
+      rotY: 0,
+      rotX: 0,
     }
-    const onPointerMove = (e: PointerEvent) => {
-      if (!stateRef.current.isPointerDown) return
-      const dx = e.clientX - stateRef.current.lastX
-      const dy = e.clientY - stateRef.current.lastY
-      stateRef.current.lastX = e.clientX
-      stateRef.current.lastY = e.clientY
-      stateRef.current.targetRotY += dx * 0.009
-      stateRef.current.targetRotX = Math.max(
-        -0.95,
-        Math.min(1.05, stateRef.current.targetRotX + dy * 0.007)
-      )
-    }
-    const onPointerUp = (e: PointerEvent) => {
-      stateRef.current.isPointerDown = false
-      setIsDragging(false)
-      if (dom.hasPointerCapture(e.pointerId)) {
-        dom.releasePointerCapture(e.pointerId)
-      }
-    }
-    dom.addEventListener('pointerdown', onPointerDown)
-    dom.addEventListener('pointermove', onPointerMove)
-    dom.addEventListener('pointerup', onPointerUp)
-    dom.addEventListener('pointercancel', onPointerUp)
 
-    // Render loop
+    const onPointerMove = (e: PointerEvent) => {
+      const rect = container.getBoundingClientRect()
+      const cx = rect.left + rect.width * 0.5
+      const cy = rect.top + rect.height * 0.5
+      pointer.nx = Math.max(-1, Math.min(1, (e.clientX - cx) / (window.innerWidth * 0.48)))
+      pointer.ny = Math.max(-1, Math.min(1, (e.clientY - cy) / (window.innerHeight * 0.48)))
+      pointer.active = true
+    }
+    window.addEventListener('pointermove', onPointerMove, { passive: true })
+
+    // Smooth bell pulse helper for autonomous micro-expressions
+    const pulse = (phase: number, center: number, width: number): number => {
+      const d = (phase - center) / width
+      if (Math.abs(d) >= 1) return 0
+      return 0.5 * (1 + Math.cos(Math.PI * d))
+    }
+
     let animId = 0
-    let frames = 0
-    let lastFpsTime = performance.now()
-    const currentAccent = new THREE.Color(accentHex)
     const clock = new THREE.Clock()
 
     const animate = () => {
       animId = requestAnimationFrame(animate)
       const t = clock.getElapsedTime()
 
-      if (stateRef.current.autoSpin) {
-        stateRef.current.targetRotY += 0.0038
+      // Smooth cursor gaze follow + subtle organic idle micro-drift
+      const idleY = Math.sin(t * 0.42) * 0.055
+      const idleX = Math.sin(t * 0.31) * 0.025
+      const targetY = (pointer.active ? pointer.nx * 0.44 : 0) + idleY
+      const targetX = (pointer.active ? pointer.ny * 0.28 : 0) + idleX
+
+      pointer.rotY += (targetY - pointer.rotY) * 0.075
+      pointer.rotX += (targetX - pointer.rotX) * 0.075
+
+      pivot.rotation.y = Math.max(-0.55, Math.min(0.55, pointer.rotY))
+      pivot.rotation.x = Math.max(-0.32, Math.min(0.36, pointer.rotX))
+      // Subtle natural roll when looking side-to-side
+      pivot.rotation.z = -pointer.rotY * 0.06
+
+      // Calm living breathing float
+      if (headWrapper) {
+        headWrapper.position.y = Math.sin(t * 1.15) * 0.032
       }
-      stateRef.current.rotY += (stateRef.current.targetRotY - stateRef.current.rotY) * 0.08
-      stateRef.current.rotX += (stateRef.current.targetRotX - stateRef.current.rotX) * 0.08
 
-      pivot.rotation.y = stateRef.current.rotY
-      pivot.rotation.x = stateRef.current.rotX
+      // Soft roving highlight tracking cursor
+      const targetLX = pointer.active ? pointer.nx * 2.4 : Math.cos(t * 0.55) * 1.6
+      const targetLY = pointer.active ? -pointer.ny * 1.8 + 0.5 : Math.sin(t * 0.45) * 0.8 + 0.5
+      pointerLight.position.x += (targetLX - pointerLight.position.x) * 0.06
+      pointerLight.position.y += (targetLY - pointerLight.position.y) * 0.06
 
-      // Smooth accent color morphing
-      currentAccent.lerp(stateRef.current.accentColor, 0.06)
-      accentLight.color.copy(currentAccent)
-      edgeMat.color.copy(currentAccent)
-      innerMat.color.copy(currentAccent)
-      innerMat.emissive.copy(currentAccent)
-      ring1Mat.color.copy(currentAccent)
-      ring1Mat.emissive.copy(currentAccent)
-      pMat.color.copy(currentAccent)
+      // Autonomous periodic facial micro-expressions (14s expression cycle + ~4.8s blink)
+      const exprCycle = t % 14.0
+      const wSmile = pulse(exprCycle, 3.2, 2.2) * 0.9
+      const wBrow = pulse(exprCycle, 7.6, 1.8) * 0.85
+      const wPucker = pulse(exprCycle, 11.4, 1.9) * 0.8
+      const blinkCycle = t % 4.8
+      const wBlink = pulse(blinkCycle, 4.3, 0.18)
 
-      // Wireframe & visibility toggles
-      coreMat.wireframe = stateRef.current.wireframe
-      coreMat.opacity = stateRef.current.wireframe ? 0.35 : 1
-      coreMat.transparent = stateRef.current.wireframe
-      grid.visible = stateRef.current.showGrid
-      particles.visible = stateRef.current.showParticles
-
-      // Secondary idle motion
-      coreMesh.rotation.y = t * 0.25
-      coreMesh.rotation.z = Math.sin(t * 0.6) * 0.08
-      innerMesh.rotation.y = -t * 0.7
-      innerMesh.rotation.x = t * 0.45
-      ring1.rotation.z = t * 0.35
-      ring2.rotation.z = -t * 0.22
-      nodeGroup.rotation.y = t * 0.28
-      particles.rotation.y = -t * 0.06
-
-      nodeMeshes.forEach((m, idx) => {
-        m.rotation.x = t * (0.8 + idx * 0.12)
-        m.rotation.y = t * (0.6 + idx * 0.1)
-        m.position.y = Math.sin(t * 1.4 + idx * 1.3) * 0.48
-      })
+      const hasDeform = wSmile + wBrow + wPucker + wBlink > 0.002
+      if (morphMeshes.length > 0 && (hasDeform || t < 0.2)) {
+        for (const md of morphMeshes) {
+          const posAttr = md.geometry.attributes.position as THREE.BufferAttribute
+          const arr = posAttr.array as Float32Array
+          const base = md.basePos
+          const sm = md.smileDelta
+          const br = md.browDelta
+          const pk = md.puckerDelta
+          const bl = md.blinkDelta
+          const n = arr.length
+          for (let i = 0; i < n; i++) {
+            arr[i] = base[i] + sm[i] * wSmile + br[i] * wBrow + pk[i] * wPucker + bl[i] * wBlink
+          }
+          posAttr.needsUpdate = true
+          md.geometry.computeVertexNormals()
+        }
+      }
 
       renderer.render(scene, camera)
-
-      frames++
-      const now = performance.now()
-      if (now - lastFpsTime >= 500) {
-        setFps(Math.min(120, Math.round((frames * 1000) / (now - lastFpsTime))))
-        setCamAngles({
-          az: Math.round(((stateRef.current.rotY * 180) / Math.PI) % 360),
-          el: Math.round((stateRef.current.rotX * 180) / Math.PI),
-        })
-        frames = 0
-        lastFpsTime = now
-      }
     }
     animate()
 
     return () => {
+      isDisposed = true
       cancelAnimationFrame(animId)
       ro.disconnect()
-      dom.removeEventListener('pointerdown', onPointerDown)
-      dom.removeEventListener('pointermove', onPointerMove)
-      dom.removeEventListener('pointerup', onPointerUp)
-      dom.removeEventListener('pointercancel', onPointerUp)
+      window.removeEventListener('pointermove', onPointerMove)
+      morphMeshes.forEach((md) => md.geometry.dispose())
+      satinTitaniumMat.dispose()
+      envRT.dispose()
+      pmremGenerator.dispose()
       renderer.dispose()
-      coreGeo.dispose()
-      coreMat.dispose()
-      edgeGeo.dispose()
-      edgeMat.dispose()
-      innerGeo.dispose()
-      innerMat.dispose()
-      ring1Geo.dispose()
-      ring1Mat.dispose()
-      ring2Geo.dispose()
-      ring2Mat.dispose()
-      pGeo.dispose()
-      pMat.dispose()
     }
   }, [])
 
+  if (webglError) {
+    return (
+      <div className={`flex items-center justify-center text-xs font-mono text-slate-500 ${className}`}>
+        3D Interactive Stage
+      </div>
+    )
+  }
+
   return (
-    <div className="relative h-[380px] sm:h-[440px] w-full max-w-full rounded-2xl border border-white/10 bg-[#0d111a]/90 overflow-hidden shadow-2xl">
-      {/* Subtle dynamic accent corner aura */}
-      <div
-        className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full blur-3xl opacity-25 transition-colors duration-700"
-        style={{ backgroundColor: accentHex }}
-      />
-
-      {/* Top engine telemetry HUD */}
-      <div className="pointer-events-none absolute top-3 left-3 right-3 z-10 flex items-center justify-between gap-2 font-mono text-[10px] sm:text-[11px] text-slate-300/90">
-        <div className="flex items-center gap-1.5 rounded-lg bg-[#090b10]/85 border border-white/10 px-2.5 py-1 backdrop-blur-md min-w-0">
-          <span
-            className="h-2 w-2 rounded-full animate-pulse shrink-0"
-            style={{ backgroundColor: accentHex }}
-          />
-          <span className="uppercase tracking-wider text-slate-200 whitespace-nowrap">
-            3D VIEWPORT
-          </span>
-          <span className="hidden sm:inline text-slate-500">|</span>
-          <span className="hidden sm:inline text-slate-300 truncate max-w-[135px]">
-            {activeProjectTitle}
-          </span>
-        </div>
-        <div className="flex items-center gap-1.5 rounded-lg bg-[#090b10]/85 border border-white/10 px-2.5 py-1 backdrop-blur-md whitespace-nowrap shrink-0">
-          <span>{fps} FPS</span>
-          <span className="text-slate-600">·</span>
-          <span>
-            {camAngles.az}°/{camAngles.el}°
-          </span>
-        </div>
-      </div>
-
-      {/* 3D Canvas mount */}
-      {webglError ? (
-        <div className="flex h-full w-full items-center justify-center text-sm text-slate-400 font-mono">
-          Interactive 3D Viewport (WebGL unavailable in current browser)
-        </div>
-      ) : (
-        <div
-          ref={mountRef}
-          className={`h-full w-full ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
-          aria-label="Interactive 3D Engine Viewport"
-        />
-      )}
-
-      {/* Bottom interactive viewport controls */}
-      <div className="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2">
-        <div className="pointer-events-none flex items-center gap-1.5 rounded-lg bg-[#090b10]/80 border border-white/10 px-2.5 py-1.5 text-[11px] text-slate-300 backdrop-blur-md">
-          <Move className="h-3.5 w-3.5 text-slate-400" />
-          <span>{lang === 'en' ? 'Drag to Orbit 3D Scene' : '拖拽旋转 3D 视口'}</span>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setWireframe((v) => !v)}
-            className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] transition-all cursor-pointer ${
-              wireframe
-                ? 'border-amber-400/60 bg-amber-400/15 text-amber-200'
-                : 'border-white/10 bg-[#090b10]/80 text-slate-300 hover:border-white/25 hover:text-white'
-            }`}
-            title="Toggle Wireframe [W]"
-          >
-            <Layers className="h-3.5 w-3.5" />
-            <span>[W] Wire</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowGrid((v) => !v)}
-            className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] transition-all cursor-pointer ${
-              showGrid
-                ? 'border-sky-400/60 bg-sky-400/15 text-sky-200'
-                : 'border-white/10 bg-[#090b10]/80 text-slate-300 hover:border-white/25 hover:text-white'
-            }`}
-            title="Toggle Grid [G]"
-          >
-            <Grid3X3 className="h-3.5 w-3.5" />
-            <span>[G] Grid</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowParticles((v) => !v)}
-            className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] transition-all cursor-pointer ${
-              showParticles
-                ? 'border-violet-400/60 bg-violet-400/15 text-violet-200'
-                : 'border-white/10 bg-[#090b10]/80 text-slate-300 hover:border-white/25 hover:text-white'
-            }`}
-            title="Toggle Particles [P]"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">[P] FX</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              stateRef.current.targetRotY = 0.65
-              stateRef.current.targetRotX = 0.32
-              stateRef.current.autoSpin = true
-            }}
-            className="flex items-center justify-center rounded-lg border border-white/10 bg-[#090b10]/80 p-1.5 text-slate-300 hover:border-white/25 hover:text-white transition-all cursor-pointer"
-            title="Reset Camera [R]"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      </div>
-    </div>
+    <div
+      ref={mountRef}
+      className={`relative w-full h-full select-none ${className}`}
+      aria-label="Interactive 3D Face Sculpture"
+    />
   )
 }
