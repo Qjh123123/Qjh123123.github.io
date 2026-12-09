@@ -1,5 +1,4 @@
 export type Lang = 'en' | 'zh'
-export type AdmissionsLens = 'default' | 'cmu' | 'ntu'
 export type ProjectCategory = 'all' | 'games' | '3d'
 
 export interface BilingualText {
@@ -42,8 +41,7 @@ export interface ProjectItem {
   role: BilingualText
   platform: BilingualText
   techStack: string[]
-  cmuHighlight: BilingualText
-  ntuHighlight: BilingualText
+  keyHighlight: BilingualText
   overview: BilingualText
   myContribution: BilingualText[]
   engineeringCases: EngineeringCase[]
@@ -78,49 +76,11 @@ export const PROFILE = {
     zh: '数字媒体技术（荣誉）工学学士在读。聚焦游戏核心玩法、VR/AR 交互、3D 动画与建模管线，以及可复用的 AI 辅助原型开发工作流。',
   },
   statement: {
-    en: 'Across five Unity prototypes—spanning VR physical interaction, 5-player social racing, open-world RPG traversal, multi-level FPS continuity, and networked co-op roguelike—I focus on turning gameplay concepts into coherent, tested player experiences where movement, feedback, and spatial rules agree.',
-    zh: '在涵盖 VR 物理交互、五人联机派对竞速、开放世界 RPG 攀爬穿越、三关卡 FPS 连续性与双人联机合作原型的五个 Unity 项目中，我专注于将玩法构想转化为机制、反馈与空间规则彼此自洽的真实可玩体验。',
-  },
-  goalNote: {
-    en: 'Applying for 2027 Graduate Programs in Entertainment Technology, Game Design & Interactive Media (CMU ETC, NTU GDAT, Edinburgh, PolyU).',
-    zh: '2027 研究生申请作品集：面向娱乐技术、游戏设计与交互媒体方向（CMU ETC、NTU GDAT、爱丁堡大学、香港理工大学等）。',
+    en: 'Across five Unity prototypes and two Maya 3D productions—spanning VR physical interaction, 5-player social racing, open-world RPG traversal, multi-level FPS continuity, and networked co-op—I focus on turning gameplay concepts into coherent, tested player experiences where movement, feedback, and spatial rules agree.',
+    zh: '在涵盖 VR 物理交互、五人联机派对竞速、开放世界 RPG 攀爬穿越、三关卡 FPS 连续性、双人联机合作及 Maya 3D 动画与建模的七个作品中，我专注于将玩法构想转化为机制、反馈与空间规则彼此自洽的真实可玩体验。',
   },
   cvEnUrl: './JiahaoQian_CV.pdf',
   cvZhUrl: './JiahaoQian_Bio_ZH.pdf',
-}
-
-export const ADMISSIONS_LENSES: Record<
-  AdmissionsLens,
-  {
-    label: BilingualText
-    badge: BilingualText
-    description: BilingualText
-  }
-> = {
-  default: {
-    label: { en: 'Full Portfolio', zh: '完整作品视角' },
-    badge: { en: '7 Curated Works', zh: '7 个精选案例' },
-    description: {
-      en: 'Balanced showcase of 5 Unity game prototypes, 2 Maya 3D/Animation studies, AR educational research, and interactive technical sandboxes.',
-      zh: '全面展示 5 款 Unity 游戏原型、2 个 Maya 动画与建模案例、AR 教育游戏科研，以及 3 个可实时操控的工程机制沙盒。',
-    },
-  },
-  cmu: {
-    label: { en: 'CMU ETC Focus', zh: 'CMU ETC 评审视角' },
-    badge: { en: 'Interdisciplinary & Prototyping', zh: '跨学科协作 & 快速原型' },
-    description: {
-      en: 'Highlights exact personal role attribution across 5-person teams, Meta Quest 3S VR hardware iteration, rapid 1-week co-op prototyping, and real debugging post-mortems.',
-      zh: '重点凸显 5 人跨学科团队中的清晰分工归属、Meta Quest 3S 硬件实测、1 周极速联机原型开发，以及真实的工程排错复盘。',
-    },
-  },
-  ntu: {
-    label: { en: 'NTU GDAT Focus', zh: 'NTU GDAT 评审视角' },
-    badge: { en: 'Art × Tech & AI Transparency', zh: '艺工交叉 & AI 透明工作流' },
-    description: {
-      en: 'Emphasizes hybrid Art-Design-Computing fluency (Unity systems + Maya animation/modelling + AR EdTech), full creative process diagrams, and transparent AI workflow disclosure.',
-      zh: '重点凸显“艺术设计 × 计算机技术”的跨界能力（Unity 系统 + Maya 动画/建模 + AR 科研）、完整过程图谱，以及诚实透明的 AI 协作开发规范。',
-    },
-  },
 }
 
 export const PROJECTS: ProjectItem[] = [
@@ -145,13 +105,9 @@ export const PROJECTS: ProjectItem[] = [
     },
     platform: { en: 'Meta Quest 3S (Standalone APK)', zh: 'Meta Quest 3S 头显实测' },
     techStack: ['Unity', 'C#', 'Auto Hand VR', 'XR Interaction', 'Physics Joints'],
-    cmuHighlight: {
-      en: 'Tested on real Meta Quest 3S hardware; solved VR hand-layer trigger conflict via Parent Constraint.',
-      zh: 'Meta Quest 3S 真机实测；用 Parent Constraint 解决 VR 手部层级冲突与交互可读性难题。',
-    },
-    ntuHighlight: {
-      en: 'Full VR UI ergonomics iteration from hold-to-read failure to intuitive wrist-tap toggle + tactile physics tasks.',
-      zh: '完整呈现 VR 界面人因迭代（按住阅读失败 → 单触切换开关），融合趣味物理关节与任务反馈。',
+    keyHighlight: {
+      en: 'Tested on Meta Quest 3S; resolved VR hand-layer trigger conflicts via Parent Constraint and toggle UI.',
+      zh: 'Meta Quest 3S 真机实测；用 Parent Constraint 解决 VR 手部层级冲突并重构腕部交互可读性。',
     },
     overview: {
       en: 'Players explore a cosy, oversized home from a playful cat’s perspective across two VR levels, completing physical tasks in any order—opening constrained drawers, rescuing a fish back into an aquarium, wall climbing, cube placement, golf, and breaking vases. Completing the mission set activates visual guidance and unlocks the teleport portal.',
@@ -312,13 +268,9 @@ export const PROJECTS: ProjectItem[] = [
     },
     platform: { en: 'Windows PC (Up to 5 Online Players)', zh: 'Windows PC（最多 5 人在线联机）' },
     techStack: ['Unity', 'C#', 'Photon PUN', 'Arcade Ski Controller', 'Physics Tuning'],
-    cmuHighlight: {
-      en: 'Multi-state controller integration combining boost ramps, aerial spins, 5 tactical items, and ice-lake physics across 5 online players.',
-      zh: '面向最多 5 人联机场景，整合坡道加速、空中特技、5 种道具与冰湖物理状态恢复。',
-    },
-    ntuHighlight: {
-      en: 'Balances kinetic arcade game-feel tuning (character-ski binding, foot offsets, jump arcs) with social party game modes.',
-      zh: '兼顾底层手感打磨（角色雪板绑定、脚部偏移、起跳弧线调优）与双模式社交派对体验。',
+    keyHighlight: {
+      en: 'Multi-state controller tuning combining boost ramps, aerial spins, 5 tactical items, and ice-lake physics for up to 5 online players.',
+      zh: '面向最多 5 人在线联机，整合坡道加速、空中特技、5 种战术道具与冰湖物理状态恢复。',
     },
     overview: {
       en: 'SKI PARTY blends high-energy downhill competition with social deduction across two playable online modes for 1–5 players. In Race Mode, racers launch off boost ramps for aerial tricks and deploy tactical items (nitro, shield, trap, snow fog, snowball), scored by both finishing rank and trick points. In Fun Mode (led by teammates), ski trails become snow drawings for a hidden-word deduction round.',
@@ -492,13 +444,9 @@ export const PROJECTS: ProjectItem[] = [
     },
     platform: { en: 'Windows PC', zh: 'Windows PC' },
     techStack: ['Unity', 'C#', 'Animator State Machines', 'Unity Editor Tools', 'Quest Architecture'],
-    cmuHighlight: {
-      en: 'Replaced ill-fitting store traversal with calibrated climb-anchor logic, authored custom Unity Editor batch tools, and led 5-person shared controller integration.',
-      zh: '改造不适配的商店攀爬插件并校准手部锚点对齐，编写自定义 Unity 编辑器批处理工具，统筹 5 人共用控制器整合。',
-    },
-    ntuHighlight: {
-      en: 'Connects narrative progression (3-island rescue arc) directly to spatial affordances, Animator state trees, HUD panels, audio zones, and boss VFX.',
-      zh: '将三岛救援叙事与空间探索动线紧密耦合，完整展示任务流程图、攀爬动画状态树、HUD 面板与 Boss 区域特效。',
+    keyHighlight: {
+      en: 'Calibrated contextual climbing anchors, structured a 3-island main quest arc, and authored custom Unity Editor batch tools.',
+      zh: '校准情景攀爬手部锚点、搭建跨三座岛屿的主线任务流，并编写自定义 Unity 编辑器批处理工具。',
     },
     overview: {
       en: 'A third-person 3D action-adventure RPG following a young protagonist seeking a cure for her sick grandmother. Early local medicine quests lead to a church revelation about a curse, launching a journey across three interconnected islands culminating at Devine Veil Isle and a final confrontation with boss Ilmyrna.',
@@ -682,13 +630,9 @@ export const PROJECTS: ProjectItem[] = [
     },
     platform: { en: 'Windows PC', zh: 'Windows PC' },
     techStack: ['Unity', 'C#', 'Low Poly Shooter Pack', 'Realistic Sniper Scope', 'Scene Persistence'],
-    cmuHighlight: {
-      en: 'Classic gameplay-engineering debugging win: personally read source code to isolate a scene-transition bug and restore HUD + weapon/ammo continuity across 3 levels.',
-      zh: '典型游戏工程排错案例：亲自阅读源码定位场景切换语句，恢复三关卡 HUD 与武器弹药状态延续。',
-    },
-    ntuHighlight: {
-      en: 'Integrates modular FPS feel (walking/sprinting/crouching, melee, grenades, sniper magnification) into a cyberpunk 3-act narrative mission.',
-      zh: '将模块化 FPS 交互手感（移动/近战/手雷/狙击开镜对齐）无缝融入三幕赛博朋克叙事关卡。',
+    keyHighlight: {
+      en: 'Integrated sniper optics & shot-trajectory alignment and debugged cross-level HUD + ammo carryover across 3 scenes.',
+      zh: '完成狙击镜开镜与弹道落点校准，并亲自读码修复跨三关卡 HUD 消失与装备延续问题。',
     },
     overview: {
       en: 'A cyberpunk mercenary infiltration FPS spanning three connected levels: receiving the mission underground, crossing a neon-lit city to gather intel and unlock access, and confronting Ilya Novak with an ending choice. My work anchored the player’s tactile combat feel and state continuity across the entire mission.',
@@ -857,13 +801,9 @@ export const PROJECTS: ProjectItem[] = [
     },
     platform: { en: 'Windows PC (2-Player Online Co-op)', zh: 'Windows PC（双人在线联机）' },
     techStack: ['Unity', 'C#', 'Photon PUN 2', 'MFPS 2.0', 'Object Pooling', 'Codex Workflow'],
-    cmuHighlight: {
-      en: 'Rapid 1-week solo vertical slice (BVW-style sprint): 2-client networked encounter gating, object pooling, boss finale, and disciplined scope cutting.',
-      zh: '贴合 CMU BVW 节奏的 1 周独立原型冲刺：双客户端联机锁房、对象池优化、Boss 终战与克制的范围取舍。',
-    },
-    ntuHighlight: {
-      en: 'Exemplifies NTU GDAT’s ideal AI transparency: explicitly documents the Requirements → Codex → Unity Test → Mismatch Feedback → Code Inspection loop.',
-      zh: '完美契合 NTU GDAT 对生成式 AI 透明度的要求：清晰拆解“需求定义 → Codex 实现 → 双端实测 → 缺陷反馈 → 源码核查”方法论。',
+    keyHighlight: {
+      en: '1-week solo networked vertical slice: 2-client synchronized room barriers, enemy object pooling, and a repeatable AI-assisted dev loop.',
+      zh: '约 1 周独立联机原型：双客户端同步封门、敌人对象池优化与可复用 AI 辅助开发闭环。',
     },
     overview: {
       en: 'DUNESHARD is an individual ~1-week cooperative PvE prototype built over Photon PUN 2 and MFPS. Two players create or join an online room and push through five desert temple encounter areas—featuring dual-entry barrier locks, a statue holdout, random shrine blessings (such as infinite magazine ammo), a final desert boss, and a completion portal leading to a next-stage placeholder.',
@@ -1028,13 +968,9 @@ export const PROJECTS: ProjectItem[] = [
     },
     platform: { en: 'Autodesk Maya (Animated Short)', zh: 'Autodesk Maya 动画短片' },
     techStack: ['Autodesk Maya', 'Rigging & Garment Fit', 'Graph Editor', 'Camera Staging', 'Facial Acting'],
-    cmuHighlight: {
-      en: 'Demonstrates cross-disciplinary empathy with animators—essential for CMU ETC’s artist-programmer production teams.',
-      zh: '展现对 3D 动画与镜头语言的实操理解，契合 CMU ETC 程序员与美术协同生产的跨学科文化。',
-    },
-    ntuHighlight: {
-      en: 'Shows full animation craft process (rigging prep → keyframe blocking → Maya Graph Editor curve polish → final cut) with exact shot attribution.',
-      zh: '完整展示从角色准备、关键帧表演到 Maya Graph Editor 曲线精修的制作过程，镜头归属清晰透明。',
+    keyHighlight: {
+      en: 'Garment fitting, rig prep, and end-to-end character acting, camera staging, and Graph Editor polish across Shots 24–27.',
+      zh: '负责角色服装适配与绑定准备，并独立完成第 24–27 镜头的人物表情表演、镜头调度与曲线精修。',
     },
     overview: {
       en: 'A whimsical 3D animated short set in a laundromat where everyday chores dissolve into daydreaming. Within the team production, I owned character preparation (garment fitting, rigging adjustments, shoes and wig calibration) and full animation execution for Shots 24–27—choreographing character acting, facial expressions, camera motion, washing-machine rotation, and the cat’s comedic reaction.',
@@ -1172,13 +1108,9 @@ export const PROJECTS: ProjectItem[] = [
     },
     platform: { en: 'Autodesk Maya (3D Environment Props)', zh: 'Autodesk Maya 3D 场景道具' },
     techStack: ['Autodesk Maya', 'Polygon Modelling', 'Duplicate Special', 'UV Mapping', 'MASH Procedural Tassels'],
-    cmuHighlight: {
-      en: 'Reflects strong cultural aesthetic grounding—aligning with my long-term goal of crafting Chinese-culture-rooted interactive worlds.',
-      zh: '体现扎实的传统美学审美与 3D 管线理解，呼应我长期参与中国文化题材精品游戏的职业愿景。',
-    },
-    ntuHighlight: {
-      en: 'Clearly separates personal 3D hero props and modelling steps (Extrude, Bridge, Curve/MASH) from the group’s panoramic room render.',
-      zh: '清晰区分个人独立建模的三件道具及布线/MASH 过程与团队全景渲染，展现真实三维造型功底。',
+    keyHighlight: {
+      en: 'Individually modelled three hero architectural props combining radial symmetry, UV texturing, and Curve + MASH procedural tassels.',
+      zh: '独立完成扇形装饰、方形壁灯与宫灯三件中式核心道具，融合径向对称、UV 材质与 MASH 流苏。',
     },
     overview: {
       en: 'Part of a collaborative traditional Chinese study environment in Maya. While the full panoramic room represents the team’s combined scene render, I individually modelled, UV-unwrapped, and textured three ornate architectural props: a carved fan-shaped wall ornament, a framed square wall lantern, and a suspended palace lantern complete with curved brackets and MASH-generated tassels.',

@@ -11,24 +11,19 @@ import {
   Github,
   Globe,
   Search,
-  Award,
-  Briefcase,
-  GraduationCap,
-  FlaskConical,
 } from 'lucide-react'
 import {
-  ADMISSIONS_LENSES,
   EXPERIENCES,
   PROFILE,
   PROJECTS,
   SKILL_GROUPS,
 } from './data/portfolioData'
-import type { AdmissionsLens, Lang, ProjectCategory, ProjectItem } from './data/portfolioData'
+import type { Lang, ProjectCategory, ProjectItem } from './data/portfolioData'
 import { HeroViewport3D } from './components/HeroViewport3D'
 import { ProjectCard } from './components/ProjectCard'
 import { ProjectModal } from './components/ProjectModal'
-import { InteractiveMechanicsLab } from './components/InteractiveMechanicsLab'
-import type { LabTabId } from './components/InteractiveMechanicsLab'
+import { VisualCompareInspector } from './components/VisualCompareInspector'
+import { EngineeringStepper } from './components/EngineeringStepper'
 import { CommandPalette } from './components/CommandPalette'
 import { ScrambleText } from './components/ScrambleText'
 import { MarqueeTicker } from './components/MarqueeTicker'
@@ -38,9 +33,9 @@ const MARQUEE_ITEMS_EN = [
   'META QUEST 3S VR',
   'PHOTON PUN 2 CO-OP',
   'AUTODESK MAYA',
-  'REAL-TIME SYSTEMS',
-  'CMU ETC & NTU GDAT PORTFOLIO',
-  'AR EDTECH RESEARCH',
+  'REAL-TIME GAMEPLAY SYSTEMS',
+  'AR INTERACTIVE MEDIA',
+  '3D PIPELINE & TOOLING',
   '4× TEAM LEAD',
 ]
 
@@ -49,25 +44,24 @@ const MARQUEE_ITEMS_ZH = [
   'META QUEST 3S VR 实测',
   'PHOTON PUN 2 双端联机',
   'AUTODESK MAYA 动画与建模',
-  'AR 环保教育科研',
-  'CMU ETC & NTU GDAT 申请作品集',
+  'AR 互动应用研发',
+  '3D 管线与编辑器工具',
   '4× 五人团队负责人',
 ]
 
 const SECTIONS = [
-  { id: 'top', label: '01' },
-  { id: 'works', label: '02' },
-  { id: 'mechanics-lab', label: '03' },
-  { id: 'experience', label: '04' },
-  { id: 'contact', label: '05' },
+  { id: 'top', label: { en: 'Overview', zh: '首页' } },
+  { id: 'works', label: { en: 'Selected Works', zh: '精选作品' } },
+  { id: 'inspector', label: { en: 'Visual Inspector', zh: '对比检视' } },
+  { id: 'architecture', label: { en: 'Systems & Process', zh: '系统架构' } },
+  { id: 'experience', label: { en: 'Experience & Stack', zh: '履历与能力' } },
+  { id: 'contact', label: { en: 'Contact', zh: '联系' } },
 ]
 
 export default function App() {
   const [lang, setLang] = useState<Lang>('en')
-  const [lens, setLens] = useState<AdmissionsLens>('default')
   const [category, setCategory] = useState<ProjectCategory>('all')
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null)
-  const [labTab, setLabTab] = useState<LabTabId>('vr')
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [copiedEmail, setCopiedEmail] = useState(false)
   const [activeSection, setActiveSection] = useState('top')
@@ -87,7 +81,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  // Track active section for minimal right-edge scroll indicator
+  // Track active section for RigX-style right-edge vertical scroll spine
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -97,7 +91,7 @@ export default function App() {
           }
         })
       },
-      { threshold: 0.35 }
+      { threshold: 0.28 }
     )
     SECTIONS.forEach(({ id }) => {
       const el = document.getElementById(id)
@@ -115,29 +109,26 @@ export default function App() {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
-  const jumpToLab = (tab: LabTabId) => {
-    setLabTab(tab)
-    scrollToSection('mechanics-lab')
-  }
-
   const copyEmail = () => {
     navigator.clipboard?.writeText(PROFILE.email)
     setCopiedEmail(true)
     setTimeout(() => setCopiedEmail(false), 1800)
   }
 
+  const isLightSection = activeSection === 'works' || activeSection === 'experience'
+
   return (
     <div className="min-h-screen bg-[#05070a] text-[#f3f6fa] relative overflow-x-hidden">
       {/* Ultra-thin top scroll progress hairline */}
       <motion.div
         style={{ scaleX }}
-        className="fixed top-0 left-0 right-0 h-[1.5px] bg-gradient-to-r from-[#2596c6] via-[#5bb8f0] to-[#9edbff] origin-left z-50"
+        className="fixed top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#0e7aad] via-[#5bb8f0] to-[#9edbff] origin-left z-50"
       />
 
-      {/* RigX-style minimal right-edge vertical section ticks */}
+      {/* RigX-Style Right-Edge Vertical Scroll Spine with Hover Section Pill Tooltips */}
       <aside
-        aria-label="Section navigation"
-        className="fixed right-4 sm:right-6 top-1/2 -translate-y-1/2 z-40 hidden lg:flex flex-col items-center gap-3"
+        aria-label="Page position"
+        className="fixed right-4 sm:right-6 top-1/2 -translate-y-1/2 z-40 hidden lg:flex flex-col items-end gap-2.5"
       >
         {SECTIONS.map((s) => {
           const active = activeSection === s.id
@@ -146,14 +137,18 @@ export default function App() {
               key={s.id}
               type="button"
               onClick={() => scrollToSection(s.id)}
-              title={s.id}
-              className="group py-1 px-1.5 cursor-pointer"
+              className="group relative flex items-center gap-2.5 py-1 pl-2 pr-1 cursor-pointer"
             >
+              <span className="pointer-events-none opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 rounded-full bg-[#090d14]/95 border border-white/12 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-slate-200 whitespace-nowrap shadow-lg">
+                {s.label[lang]}
+              </span>
               <span
-                className={`block w-[2px] rounded-full transition-all duration-300 ${
+                className={`block rounded-full transition-all duration-300 ${
                   active
-                    ? 'h-7 bg-sky-400 shadow-[0_0_10px_rgba(82,178,232,0.8)]'
-                    : 'h-3.5 bg-white/20 group-hover:bg-white/50'
+                    ? 'w-[3px] h-7 bg-[#2596c6] shadow-[0_0_12px_rgba(37,150,198,0.85)]'
+                    : isLightSection
+                    ? 'w-[2px] h-3.5 bg-slate-900/25 group-hover:bg-slate-900/60'
+                    : 'w-[2px] h-3.5 bg-white/20 group-hover:bg-white/60'
                 }`}
               />
             </button>
@@ -164,21 +159,20 @@ export default function App() {
       {/* ====================================================================
           MINIMALIST TOP NAVBAR (RIGX PROPORTIONS & RESTRAINT)
          ==================================================================== */}
-      <header className="fixed top-0 left-0 right-0 z-40 h-[72px] bg-[#05070a]/70 backdrop-blur-xl border-b border-white/[0.05]">
+      <header className="fixed top-0 left-0 right-0 z-40 h-[72px] bg-[#05070a]/75 backdrop-blur-xl border-b border-white/[0.06]">
         <div className="mx-auto max-w-[1400px] h-full px-5 sm:px-8 flex items-center justify-between gap-4">
-          {/* Left Minimal Brand Mark */}
           <a href="#top" className="flex items-center gap-2.5 group">
             <span className="font-display text-base font-bold tracking-tight text-white">
-              Jiahao<span className="text-sky-400">Q</span>
+              Jiahao<span className="text-[#56b4e9]">Q</span>
             </span>
           </a>
 
-          {/* Center-Left Calm Nav Links (subtle pill hover like RigX) */}
           <nav className="hidden md:flex items-center gap-1 text-[13px] font-medium text-slate-300">
             {[
               { id: 'works', label: lang === 'en' ? 'Works' : '作品' },
-              { id: 'mechanics-lab', label: lang === 'en' ? 'Mechanics Lab' : '机制沙盒' },
-              { id: 'experience', label: lang === 'en' ? 'Experience' : '履历与科研' },
+              { id: 'inspector', label: lang === 'en' ? 'Visual Inspector' : '实机对比' },
+              { id: 'architecture', label: lang === 'en' ? 'Systems' : '系统架构' },
+              { id: 'experience', label: lang === 'en' ? 'Experience' : '履历与能力' },
               { id: 'contact', label: lang === 'en' ? 'Contact' : '联系' },
             ].map((item) => (
               <button
@@ -192,7 +186,6 @@ export default function App() {
             ))}
           </nav>
 
-          {/* Right Minimal Utilities + Solid White Pill CTA (RigX signature) */}
           <div className="flex items-center gap-2 sm:gap-2.5">
             <button
               type="button"
@@ -238,13 +231,12 @@ export default function App() {
       </header>
 
       {/* ====================================================================
-          FULL-BLEED RIGX-STYLE MINIMALIST HERO (FRAMELESS CENTERED 3D HEAD)
+          00 / FULL-BLEED OBSIDIAN HERO (FRAMELESS 3D FACE SCULPTURE)
          ==================================================================== */}
       <section
         id="top"
-        className="relative min-h-screen w-full flex flex-col justify-between pt-[92px] pb-7 sm:pb-9 overflow-hidden"
+        className="relative min-h-screen w-full flex flex-col justify-between pt-[92px] pb-7 sm:pb-9 overflow-hidden bg-[#05070a]"
       >
-        {/* Soft obsidian-to-ice-blue atmospheric mist seamlessly cradling the 3D head */}
         <div
           className="pointer-events-none absolute inset-0"
           style={{
@@ -253,7 +245,6 @@ export default function App() {
           }}
         />
 
-        {/* RigX signature whisper-thin sweeping SVG cubic Bezier horizon lines */}
         <svg
           viewBox="0 0 1440 900"
           preserveAspectRatio="none"
@@ -274,7 +265,6 @@ export default function App() {
           />
         </svg>
 
-        {/* Centered Editorial Headline above the frameless 3D face */}
         <div className="relative z-20 mx-auto max-w-5xl px-5 text-center mt-2 sm:mt-4">
           <motion.h1
             initial={{ opacity: 0, y: 12 }}
@@ -300,17 +290,16 @@ export default function App() {
           </motion.h1>
         </div>
 
-        {/* FRAMELESS, BORDERLESS CENTERED 3D FACE STAGE (NO BUTTONS, NO BOX!) */}
+        {/* Frameless Centered 3D Face Stage */}
         <div className="relative z-10 flex-1 flex items-center justify-center w-full my-1">
           <div className="relative w-full max-w-[700px] h-[46vh] min-h-[320px] max-h-[520px]">
             <HeroViewport3D />
           </div>
         </div>
 
-        {/* HERO FOOTER BAR: Marquee + Scramble Links (Left) | Next Page Button (Center) | Editorial Bio (Right) */}
+        {/* Hero Bottom Bar */}
         <div className="relative z-20 mx-auto w-full max-w-[1400px] px-5 sm:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
-            {/* Bottom-Left: Scrolling Marquee Ticker + Scramble-on-Hover Monospace CTAs */}
             <div className="lg:col-span-5 space-y-3.5">
               <MarqueeTicker
                 items={lang === 'en' ? MARQUEE_ITEMS_EN : MARQUEE_ITEMS_ZH}
@@ -328,17 +317,16 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => scrollToSection('mechanics-lab')}
+                  onClick={() => scrollToSection('inspector')}
                   className="text-slate-300 hover:text-white transition-colors cursor-pointer"
                 >
                   <ScrambleText
-                    text={lang === 'en' ? 'HOW THE SYSTEMS WORK ⟶' : '体验交互机制沙盒 ⟶'}
+                    text={lang === 'en' ? 'VISUAL COMPARISON ⟶' : '实机对比检视 ⟶'}
                   />
                 </button>
               </div>
             </div>
 
-            {/* Bottom-Center: Minimalist Next-Page / Scroll-Down Button */}
             <div className="lg:col-span-2 flex justify-start lg:justify-center">
               <button
                 type="button"
@@ -346,16 +334,12 @@ export default function App() {
                 aria-label="Scroll to next section"
                 className="group inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.03] hover:bg-white/[0.09] hover:border-sky-400/45 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-300 hover:text-white transition-all backdrop-blur-md cursor-pointer"
               >
-                <ScrambleText
-                  text={lang === 'en' ? 'NEXT' : '下翻'}
-                  durationMs={420}
-                />
+                <ScrambleText text={lang === 'en' ? 'NEXT' : '下翻'} durationMs={420} />
                 <ArrowDown className="h-3.5 w-3.5 text-sky-400 transition-transform duration-300 group-hover:translate-y-0.5" />
               </button>
             </div>
 
-            {/* Bottom-Right: Calm 4-line Editorial Description (RigX cadence) */}
-            <div className="lg:col-span-5 lg:text-right flex lg:justify-end">
+            <div className="lg:col-span-5 flex lg:justify-end">
               <p className="max-w-[44ch] text-[13px] sm:text-sm text-[#8b97a8] leading-[1.6] text-left">
                 {lang === 'en'
                   ? 'Jiahao Qian — Digital Media Technology engineer building gameplay systems, Meta Quest VR interactions, and networked Unity prototypes where movement, feedback, and spatial rules agree in real time.'
@@ -367,30 +351,30 @@ export default function App() {
       </section>
 
       {/* ====================================================================
-          01 / SELECTED WORKS SHOWCASE
+          01 / SELECTED WORKS — RIGX LIGHT SHIFT #1 (COOL ICE-GREY #F4F6F8)
          ==================================================================== */}
-      <section id="works" className="py-24 sm:py-32 border-t border-white/[0.07]">
+      <section id="works" className="bg-[#f4f6f8] text-[#0b111b] py-24 sm:py-32">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-10">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-12">
             <div className="max-w-2xl">
-              <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-sky-400/90 mb-3">
+              <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#0e7aad] mb-3">
                 {lang === 'en' ? '01 / SELECTED PORTFOLIO (2025–2026)' : '01 / 精选作品（2025–2026）'}
               </div>
               <h2 className="font-display text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.08]">
-                <span className="text-white">
+                <span className="text-[#0b111b]">
                   {lang === 'en' ? 'Selected works.' : '精选作品。'}
                 </span>{' '}
-                <span className="text-slate-500">
+                <span className="text-slate-400">
                   {lang === 'en' ? 'Engineered to play.' : '从原型到完整交付。'}
                 </span>
               </h2>
-              <p className="mt-4 text-sm sm:text-base text-slate-400 leading-relaxed">
+              <p className="mt-4 text-sm sm:text-base text-slate-600 leading-relaxed">
                 {PROFILE.statement[lang]}
               </p>
             </div>
 
-            {/* Clean pill filter tabs */}
-            <div className="inline-flex flex-wrap gap-1.5 rounded-full border border-white/10 bg-[#090c12] p-1.5 self-start lg:self-end">
+            {/* Clean Light-Mode Pill Filter */}
+            <div className="inline-flex flex-wrap gap-1.5 rounded-full border border-slate-200 bg-white p-1.5 self-start lg:self-end shadow-sm">
               {[
                 { id: 'all' as ProjectCategory, label: lang === 'en' ? 'All (7)' : '全部 (7)' },
                 { id: 'games' as ProjectCategory, label: lang === 'en' ? 'Games & XR (5)' : '游戏与 XR (5)' },
@@ -404,8 +388,8 @@ export default function App() {
                     onClick={() => setCategory(cat.id)}
                     className={`rounded-full px-4 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-all cursor-pointer ${
                       active
-                        ? 'bg-white text-[#05070a] font-semibold'
-                        : 'text-slate-400 hover:text-white'
+                        ? 'bg-[#0b111b] text-white font-semibold'
+                        : 'text-slate-500 hover:text-[#0b111b]'
                     }`}
                   >
                     {cat.label}
@@ -415,45 +399,12 @@ export default function App() {
             </div>
           </div>
 
-          {/* Discreet Admissions Reviewer Lens Bar */}
-          <div className="mb-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-[#080b11] px-5 py-3.5">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">
-                {lang === 'en' ? 'Reviewer Lens' : '院校评审视角'}
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {(['default', 'cmu', 'ntu'] as AdmissionsLens[]).map((lKey) => {
-                  const active = lens === lKey
-                  return (
-                    <button
-                      key={lKey}
-                      type="button"
-                      onClick={() => setLens(lKey)}
-                      className={`rounded-full px-3 py-1 font-mono text-[11px] transition-all cursor-pointer ${
-                        active
-                          ? 'bg-sky-400/15 text-sky-300 border border-sky-400/40'
-                          : 'text-slate-400 hover:text-white border border-transparent'
-                      }`}
-                    >
-                      {ADMISSIONS_LENSES[lKey].label[lang]}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-            <p className="text-xs text-slate-500 max-w-md sm:text-right">
-              {ADMISSIONS_LENSES[lens].description[lang]}
-            </p>
-          </div>
-
-          {/* Minimalist Project Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredProjects.map((project) => (
               <ProjectCard
                 key={project.id}
                 project={project}
                 lang={lang}
-                lens={lens}
                 onSelect={setSelectedProject}
               />
             ))}
@@ -462,107 +413,146 @@ export default function App() {
       </section>
 
       {/* ====================================================================
-          02 / INTERACTIVE ENGINEERING SANDBOX
+          02 / RIGX-STYLE INTERACTIVE BEFORE/AFTER VISUAL INSPECTOR (DARK)
          ==================================================================== */}
-      <InteractiveMechanicsLab lang={lang} activeTab={labTab} onTabChange={setLabTab} />
+      <VisualCompareInspector lang={lang} onOpenProject={setSelectedProject} />
 
       {/* ====================================================================
-          03 / RESEARCH, EXPERIENCE & TECHNICAL STACK
+          03 / RIGX-STYLE NUMBERED SYSTEMS & PROCESS STEPPER (DEEP OBSIDIAN)
          ==================================================================== */}
-      <section id="experience" className="py-24 sm:py-32 border-t border-white/[0.07]">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <div className="mb-14 max-w-2xl">
-            <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-sky-400/90 mb-3">
-              {lang === 'en' ? '03 / BACKGROUND & CAPABILITIES' : '03 / 科研、经历与技术栈'}
+      <EngineeringStepper lang={lang} onOpenProject={setSelectedProject} />
+
+      {/* ====================================================================
+          04 / EXPERIENCE SPEC TABLE & 2×2 ASYMMETRIC BENTO — LIGHT SHIFT #2
+         ==================================================================== */}
+      <section id="experience" className="bg-[#f4f6f8] text-[#0b111b] py-24 sm:py-32">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8 space-y-20">
+          {/* RigX `pipeline`-style Hairline-Ruled Spec Table for Research, Industry & Education */}
+          <div>
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
+              <div className="max-w-2xl">
+                <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#0e7aad] mb-3">
+                  {lang === 'en' ? '04 / EXPERIENCE & RESEARCH' : '04 / 科研、实习与教育背景'}
+                </div>
+                <h2 className="font-display text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.08]">
+                  <span className="text-[#0b111b]">
+                    {lang === 'en' ? 'Track record.' : '跨学科履历。'}
+                  </span>{' '}
+                  <span className="text-slate-400">
+                    {lang === 'en' ? 'Research, industry, honours.' : '科研、实践与竞赛。'}
+                  </span>
+                </h2>
+              </div>
+
+              <div className="flex items-center gap-5 font-mono text-[11px] uppercase tracking-wider text-slate-500">
+                <span className="inline-flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#2596c6] shadow-[0_0_8px_rgba(37,150,198,0.65)]" />
+                  <span>{lang === 'en' ? 'Active' : '进行中'}</span>
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-full border border-slate-400" />
+                  <span>{lang === 'en' ? 'Completed' : '已完成'}</span>
+                </span>
+              </div>
             </div>
-            <h2 className="font-display text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.08]">
-              <span className="text-white">
-                {lang === 'en' ? 'Research & track record.' : '跨学科履历。'}
-              </span>{' '}
-              <span className="text-slate-500">
-                {lang === 'en' ? 'Code meets craft.' : '技术与审美并行。'}
-              </span>
-            </h2>
+
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+              <div className="hidden md:grid grid-cols-12 gap-4 border-b border-slate-200 bg-slate-50/80 px-6 py-3 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">
+                <div className="col-span-3">{lang === 'en' ? 'Period & Status' : '时间与状态'}</div>
+                <div className="col-span-4">{lang === 'en' ? 'Role & Organization' : '角色与机构'}</div>
+                <div className="col-span-5">{lang === 'en' ? 'Focus & Outcomes' : '核心工作与成果'}</div>
+              </div>
+
+              <div className="divide-y divide-slate-100">
+                {EXPERIENCES.map((exp, idx) => {
+                  const isActive = exp.period.includes('Present') || exp.period.includes('2027')
+                  return (
+                    <div
+                      key={idx}
+                      className="grid grid-cols-1 md:grid-cols-12 gap-4 px-6 py-5 hover:bg-slate-50/70 transition-colors"
+                    >
+                      <div className="md:col-span-3 flex items-start gap-2.5">
+                        <span
+                          className={`mt-1.5 h-2.5 w-2.5 rounded-full shrink-0 ${
+                            isActive
+                              ? 'bg-[#2596c6] shadow-[0_0_8px_rgba(37,150,198,0.65)]'
+                              : 'border border-slate-400'
+                          }`}
+                        />
+                        <span className="font-mono text-xs text-slate-600">{exp.period}</span>
+                      </div>
+
+                      <div className="md:col-span-4">
+                        <div className="font-display text-sm sm:text-base font-semibold text-[#0b111b]">
+                          {exp.title[lang]}
+                        </div>
+                        <div className="text-xs text-slate-500 mt-1">{exp.org[lang]}</div>
+                      </div>
+
+                      <div className="md:col-span-5 space-y-2.5">
+                        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                          {exp.summary[lang]}
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {exp.tags.map((tg) => (
+                            <span
+                              key={tg}
+                              className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono text-[10px] text-slate-600"
+                            >
+                              {tg}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-            {/* Left Timeline */}
-            <div className="lg:col-span-7 space-y-4">
-              {EXPERIENCES.map((exp, idx) => {
-                const Icon =
-                  exp.category === 'research'
-                    ? FlaskConical
-                    : exp.category === 'industry'
-                    ? Briefcase
-                    : exp.category === 'award'
-                    ? Award
-                    : GraduationCap
-
-                return (
-                  <div
-                    key={idx}
-                    className="rounded-2xl border border-white/[0.07] bg-[#080b11] p-6 hover:border-white/15 transition-colors"
-                  >
-                    <div className="flex items-center justify-between gap-2 mb-3">
-                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-sky-400">
-                        <Icon className="h-3.5 w-3.5" />
-                        <span>{exp.period}</span>
-                      </span>
-                    </div>
-                    <h3 className="font-display text-lg font-semibold text-white">
-                      {exp.title[lang]}
-                    </h3>
-                    <div className="text-xs text-slate-500 mt-1">{exp.org[lang]}</div>
-                    <p className="text-sm text-slate-300 mt-3 leading-relaxed">
-                      {exp.summary[lang]}
-                    </p>
-                    <ul className="mt-3 space-y-1.5">
-                      {exp.bullets.map((b, bi) => (
-                        <li key={bi} className="text-xs text-slate-400 flex items-start gap-2.5">
-                          <span className="mt-1.5 h-1 w-1 rounded-full bg-sky-400/70 shrink-0" />
-                          <span>{b[lang]}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="flex flex-wrap gap-1.5 mt-4">
-                      {exp.tags.map((tg) => (
-                        <span
-                          key={tg}
-                          className="rounded-full border border-white/[0.07] bg-white/[0.02] px-2.5 py-0.5 font-mono text-[10px] text-slate-400"
-                        >
-                          {tg}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )
-              })}
+          {/* RigX `team`-style Asymmetric 2×2 Bento Grid (3 Crisp White Cards + 1 Glowing Dark Card) */}
+          <div>
+            <div className="mb-10 max-w-2xl">
+              <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#0e7aad] mb-3">
+                {lang === 'en' ? 'CORE CAPABILITIES' : '核心能力矩阵'}
+              </div>
+              <h3 className="font-display text-2xl sm:text-4xl font-semibold tracking-tight">
+                <span className="text-[#0b111b]">
+                  {lang === 'en' ? 'Technical depth.' : '技术广度与深度。'}
+                </span>{' '}
+                <span className="text-slate-400">
+                  {lang === 'en' ? 'Built across engine and art.' : '横跨引擎程序与三维创作。'}
+                </span>
+              </h3>
             </div>
 
-            {/* Right Capabilities + Vision */}
-            <div className="lg:col-span-5 space-y-5">
-              {SKILL_GROUPS.map((grp) => (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {SKILL_GROUPS.map((grp, gIdx) => (
                 <div
                   key={grp.title.en}
-                  className="rounded-2xl border border-white/[0.07] bg-[#080b11] p-5 space-y-4"
+                  className="rounded-3xl border border-slate-200/90 bg-white p-7 flex flex-col justify-between gap-6 shadow-sm"
                 >
-                  <h3 className="font-mono text-xs uppercase tracking-[0.14em] text-slate-300">
-                    {grp.title[lang]}
-                  </h3>
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-display text-lg font-semibold text-[#0b111b]">
+                      {grp.title[lang]}
+                    </h4>
+                    <span className="font-mono text-[11px] text-slate-400">0{gIdx + 1}</span>
+                  </div>
                   <div className="space-y-3.5">
                     {grp.items.map((item) => (
                       <div key={item.name} className="space-y-1.5">
                         <div className="flex justify-between text-xs">
-                          <span className="text-slate-200">{item.name}</span>
-                          <span className="font-mono text-slate-500">{item.level}%</span>
+                          <span className="text-slate-700 font-medium">{item.name}</span>
+                          <span className="font-mono text-slate-400">{item.level}%</span>
                         </div>
-                        <div className="h-[3px] w-full rounded-full bg-white/[0.07] overflow-hidden">
+                        <div className="h-[3px] w-full rounded-full bg-slate-100 overflow-hidden">
                           <motion.div
                             initial={{ width: 0 }}
                             whileInView={{ width: `${item.level}%` }}
                             viewport={{ once: true }}
                             transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-                            className="h-full rounded-full bg-gradient-to-r from-[#2596c6] to-[#7dd3fc]"
+                            className="h-full rounded-full bg-gradient-to-r from-[#0e7aad] to-[#56b4e9]"
                           />
                         </div>
                       </div>
@@ -571,19 +561,58 @@ export default function App() {
                 </div>
               ))}
 
-              <div className="rounded-2xl border border-white/[0.07] bg-[#080b11] p-6 space-y-3">
-                <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-sky-400">
-                  {lang === 'en' ? 'DIRECTION & VISION' : '长期愿景'}
+              {/* RigX Signature 4th Bento Card: High-Contrast Glowing Dark Obsidian Anchor */}
+              <div className="relative overflow-hidden rounded-3xl border border-sky-400/20 bg-[#060910] p-7 text-white flex flex-col justify-between gap-6 shadow-xl">
+                <div
+                  className="pointer-events-none absolute -bottom-20 -right-20 h-64 w-64 rounded-full blur-3xl opacity-25"
+                  style={{ backgroundColor: '#2596c6' }}
+                />
+
+                <div className="relative z-10 flex items-center justify-between">
+                  <h4 className="font-display text-lg font-semibold text-white">
+                    {lang === 'en' ? 'Design Philosophy & Craft' : '创作理念与长期方向'}
+                  </h4>
+                  <span className="font-mono text-[11px] text-sky-400">04</span>
                 </div>
-                <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                  {lang === 'en'
-                    ? 'Starting in gameplay systems and design to master cross-disciplinary collaboration—growing toward producing culturally resonant interactive worlds that pair tight mechanics with sustainable production.'
-                    : '从游戏玩法系统开发与策划起步，深入理解程序、策划与美术的协同落地过程；未来希望成长为兼具审美、技术与制作管理能力的制作人，参与打造讲述中国故事的精品游戏。'}
-                </p>
-                <div className="pt-3 border-t border-white/[0.06] font-mono text-[10px] tracking-wider text-slate-500">
-                  {lang === 'en'
-                    ? 'OFF-SCREEN · BASKETBALL · SCUBA DIVING · HIKING · SKIING'
-                    : '课余探索 · 篮球 · 水肺潜水 · 徒步 · 滑雪'}
+
+                {/* Minimal glowing cyan sine-wave visual inspired by RigX's 4th Bento card */}
+                <svg
+                  viewBox="0 0 360 72"
+                  className="relative z-10 w-full h-16 opacity-90"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M 0 36 Q 30 8, 60 36 T 120 36 T 180 36 T 240 36 T 300 36 T 360 36"
+                    fill="none"
+                    stroke="url(#sineGrad)"
+                    strokeWidth="2"
+                  />
+                  <path
+                    d="M 0 36 Q 30 60, 60 36 T 120 36 T 180 36 T 240 36 T 300 36 T 360 36"
+                    fill="none"
+                    stroke="rgba(125,211,252,0.28)"
+                    strokeWidth="1"
+                  />
+                  <defs>
+                    <linearGradient id="sineGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#0e7aad" stopOpacity="0.2" />
+                      <stop offset="50%" stopColor="#7dd3fc" stopOpacity="1" />
+                      <stop offset="100%" stopColor="#0e7aad" stopOpacity="0.2" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+
+                <div className="relative z-10 space-y-3">
+                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    {lang === 'en'
+                      ? 'Technical correctness and player feel must be engineered together—aligning animation, physics, networking, and spatial clarity into cohesive interactive experiences.'
+                      : '技术正确性与玩家手感必须协同设计——让动画、物理、联机同步与空间引导融为一体，打造经得起实机检验的互动体验。'}
+                  </p>
+                  <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">
+                    {lang === 'en'
+                      ? 'OFF-SCREEN · BASKETBALL · SCUBA DIVING · HIKING · SKIING'
+                      : '课余探索 · 篮球 · 水肺潜水 · 徒步 · 滑雪'}
+                  </div>
                 </div>
               </div>
             </div>
@@ -592,27 +621,36 @@ export default function App() {
       </section>
 
       {/* ====================================================================
-          04 / MINIMALIST CONTACT & ADMISSIONS FOOTER
+          05 / ATMOSPHERIC CLOSING CTA & ARCHITECTURAL FOOTER (RIGX FINAL SHIFT)
          ==================================================================== */}
-      <footer id="contact" className="border-t border-white/[0.07] bg-[#040609] py-20">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-10 pb-14 border-b border-white/[0.07]">
+      <footer
+        id="contact"
+        className="relative overflow-hidden bg-[#05070a] text-[#f3f6fa] pt-24 pb-12"
+      >
+        {/* Top-down radial ice-blue spotlight gradient */}
+        <div
+          className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 h-[380px] w-[760px] rounded-full blur-[120px] opacity-20"
+          style={{ backgroundColor: '#2596c6' }}
+        />
+
+        <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-10 pb-16 border-b border-white/[0.08]">
             <div className="space-y-4 max-w-xl">
-              <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-sky-400">
-                {lang === 'en' ? '04 / CONTACT' : '04 / 联系与资料'}
+              <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#56b4e9]">
+                {lang === 'en' ? '05 / CONTACT' : '05 / 联系与资料'}
               </div>
               <h2 className="font-display text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.08]">
                 <span className="text-white">
-                  {lang === 'en' ? 'Let’s connect.' : '欢迎交流。'}
+                  {lang === 'en' ? 'Let’s build something' : '一起创造有趣的'}
                 </span>{' '}
-                <span className="text-slate-500">
-                  {lang === 'en' ? '2027 Graduate Applicant.' : '2027 研究生申请。'}
+                <span className="bg-gradient-to-r from-[#2c93c9] via-[#5cb8ed] to-[#a2ddff] bg-clip-text text-transparent">
+                  {lang === 'en' ? 'playable.' : '互动体验。'}
                 </span>
               </h2>
               <p className="text-sm text-slate-400 leading-relaxed">
                 {lang === 'en'
-                  ? 'Available for CMU ETC, NTU GDAT, Edinburgh, and PolyU admissions interviews, XR research collaborations, and gameplay development roles.'
-                  : '欢迎 CMU ETC、NTU GDAT、爱丁堡大学、香港理工大学等院校面试交流、XR 科研合作与游戏系统开发沟通。'}
+                  ? 'Open to gameplay engineering, technical design, XR prototyping, and interdisciplinary interactive media collaborations.'
+                  : '欢迎交流游戏玩法系统开发、技术设计、XR 交互原型与跨学科数字媒体项目合作。'}
               </p>
               <div className="flex flex-wrap gap-x-6 gap-y-2 pt-1 font-mono text-[11px] text-slate-500">
                 <span className="inline-flex items-center gap-1.5">
@@ -626,14 +664,17 @@ export default function App() {
               </div>
             </div>
 
-            <div className="flex flex-col gap-3 shrink-0">
+            <div className="flex flex-col gap-4 shrink-0">
               <div className="flex items-center gap-2">
                 <a
                   href={`mailto:${PROFILE.email}`}
-                  className="inline-flex items-center gap-2.5 rounded-full bg-white hover:bg-slate-200 px-5 py-3 text-xs sm:text-sm font-semibold text-[#05070a] transition-colors"
+                  className="inline-flex items-center gap-3 rounded-full bg-white hover:bg-slate-200 pl-5 pr-2 py-2 text-xs sm:text-sm font-semibold text-[#05070a] transition-colors"
                 >
                   <Mail className="h-4 w-4" />
                   <span>{PROFILE.email}</span>
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#05070a] text-white">
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
                 </a>
                 <button
                   type="button"
@@ -649,12 +690,12 @@ export default function App() {
                 </button>
               </div>
 
-              <div className="flex flex-wrap gap-4 pt-2 font-mono text-[11px] uppercase tracking-[0.14em]">
+              <div className="flex flex-wrap gap-5 font-mono text-[11px] uppercase tracking-[0.14em]">
                 <a
                   href={PROFILE.githubUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-sky-400 hover:text-sky-300 transition-colors"
+                  className="text-[#56b4e9] hover:text-[#96d8ff] transition-colors"
                 >
                   <ScrambleText text="GITHUB PROFILE ⟶" />
                 </a>
@@ -678,7 +719,15 @@ export default function App() {
             </div>
           </div>
 
-          <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-3 font-mono text-[11px] text-slate-600">
+          {/* Massive Low-Contrast Architectural Background Wordmark (RigX closing motif) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none select-none text-center font-display font-bold tracking-[-0.04em] text-[13vw] sm:text-[11vw] leading-none text-sky-500/[0.05] py-6"
+          >
+            JIAHAO QIAN
+          </div>
+
+          <div className="pt-4 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-3 font-mono text-[11px] text-slate-600">
             <div>© 2026 Jiahao Qian (钱佳豪) · React · TypeScript · Three.js</div>
             <button
               type="button"
@@ -696,7 +745,7 @@ export default function App() {
         project={selectedProject}
         lang={lang}
         onClose={() => setSelectedProject(null)}
-        onJumpToLab={jumpToLab}
+        onJumpToInspector={() => scrollToSection('inspector')}
       />
 
       {/* Global Command Palette */}
@@ -706,8 +755,7 @@ export default function App() {
         lang={lang}
         onToggleLang={() => setLang((l) => (l === 'en' ? 'zh' : 'en'))}
         onSelectProject={setSelectedProject}
-        onJumpToLab={jumpToLab}
-        onSetLens={setLens}
+        onJumpToSection={scrollToSection}
       />
     </div>
   )

@@ -18,13 +18,12 @@ import {
   Maximize2,
 } from 'lucide-react'
 import type { Lang, ProjectItem } from '../data/portfolioData'
-import type { LabTabId } from './InteractiveMechanicsLab'
 
 interface ProjectModalProps {
   project: ProjectItem | null
   lang: Lang
   onClose: () => void
-  onJumpToLab: (tab: LabTabId) => void
+  onJumpToInspector?: () => void
 }
 
 type ModalTab = 'overview' | 'engineering' | 'gallery' | 'credits'
@@ -33,7 +32,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
   project,
   lang,
   onClose,
-  onJumpToLab,
+  onJumpToInspector,
 }) => {
   const [tab, setTab] = useState<ModalTab>('overview')
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
@@ -153,24 +152,24 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                     </a>
                   )
                 })}
-                {project.labTab && (
+                {onJumpToInspector && (project.id === 'silent-fang' || project.id === 'duneshard' || project.id === 'ilmyrna') && (
                   <button
                     type="button"
                     onClick={() => {
                       onClose()
-                      onJumpToLab(project.labTab!)
+                      onJumpToInspector()
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/50 bg-amber-400/15 hover:bg-amber-400/25 px-3.5 py-2 text-xs font-semibold text-amber-200 backdrop-blur-md transition-all cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/50 bg-sky-400/15 hover:bg-sky-400/25 px-3.5 py-2 text-xs font-semibold text-sky-200 backdrop-blur-md transition-all cursor-pointer"
                   >
                     <Zap className="h-3.5 w-3.5" />
-                    <span>{lang === 'en' ? 'Try Live Mechanics Sandbox' : '在交互沙盒中试玩机制'}</span>
+                    <span>{lang === 'en' ? 'Compare in Visual Inspector' : '在对比检视器中查看'}</span>
                   </button>
                 )}
               </div>
             </div>
           </div>
 
-          {/* CMU-Style Credit & Scope Strip */}
+          {/* Project Credit & Scope Strip */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 px-5 py-4 border-y border-white/10 bg-[#090c12]">
             <div>
               <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase text-slate-500">
@@ -455,13 +454,13 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                 </div>
 
                 {project.aiDisclosure && (
-                  <div className="rounded-xl border border-amber-400/35 bg-amber-400/10 p-4">
-                    <div className="font-mono text-xs uppercase tracking-wider text-amber-300 mb-2">
+                  <div className="rounded-xl border border-sky-400/30 bg-sky-400/10 p-4">
+                    <div className="font-mono text-xs uppercase tracking-wider text-sky-300 mb-2">
                       {lang === 'en'
-                        ? 'AI-Assisted Development Loop Disclosure (NTU / CMU Transparency)'
-                        : 'AI 辅助开发工作流透明声明（符合 NTU / CMU 评审规范）'}
+                        ? 'AI-Assisted Development Workflow Disclosure'
+                        : 'AI 辅助开发工作流透明声明'}
                     </div>
-                    <p className="text-sm text-amber-100/90 leading-relaxed">
+                    <p className="text-sm text-sky-100/90 leading-relaxed">
                       {project.aiDisclosure[lang]}
                     </p>
                   </div>
