@@ -47,17 +47,17 @@ function attachGeometricEdgeFeather(
     const ny = (posAttr.getY(i) - vCenter.y) / normDiv
     const nz = (posAttr.getZ(i) - vCenter.z) / normDiv
 
-    // 1. Preserve full rounded hair crown; only whisper-soften extreme top-back fringe
-    const topFade = 1.0 - smoothstep(0.41, 0.51, ny) * 0.45
+    // 1. Preserve full rounded hair crown; gently soften extreme top-back fringe
+    const topFade = 1.0 - smoothstep(0.39, 0.50, ny) * 0.55
 
     // 2. Smooth RigX-style bottom neck/jaw fade into obsidian void
-    const bottomFade = smoothstep(-0.50, -0.34, ny)
+    const bottomFade = smoothstep(-0.49, -0.32, ny)
 
-    // 3. Soft dissolve on the open back-of-head perimeter behind ears (z < -0.08)
-    const depthFade = smoothstep(-0.35, -0.06, nz)
+    // 3. Soft dissolve on the open back-of-head perimeter behind ears (z < -0.04)
+    const depthFade = smoothstep(-0.34, -0.02, nz)
 
-    // 4. Keep ears & temples crisp; only gently soften far lateral extremes
-    const sideFade = 1.0 - smoothstep(0.34, 0.43, Math.abs(nx)) * 0.65
+    // 4. Gently feather far lateral outer perimeter for a liquid-smooth silhouette
+    const sideFade = 1.0 - smoothstep(0.32, 0.43, Math.abs(nx)) * 0.72
 
     fade[i] = topFade * bottomFade * depthFade * sideFade
   }
@@ -242,12 +242,12 @@ export const HeroViewport3D: React.FC<HeroViewport3DProps> = ({ className = '' }
     // =========================================================================
     const obsidianSculptMat = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(0x1d2734),
-      metalness: 0.79,
-      roughness: 0.27,
-      clearcoat: 0.56,
-      clearcoatRoughness: 0.19,
-      reflectivity: 0.92,
-      envMapIntensity: 1.36,
+      metalness: 0.78,
+      roughness: 0.30,
+      clearcoat: 0.50,
+      clearcoatRoughness: 0.24,
+      reflectivity: 0.90,
+      envMapIntensity: 1.34,
       transparent: true,
       depthWrite: true,
       side: THREE.DoubleSide,
