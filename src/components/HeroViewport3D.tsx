@@ -237,17 +237,25 @@ export const HeroViewport3D: React.FC<HeroViewport3DProps> = ({ className = '' }
     pointerLight.position.set(0.5, 0.4, 3.6)
     scene.add(pointerLight)
 
+    // Load real high-res normal map exported from MH.blend (glTF UVs require flipY = false & linear colorSpace)
+    const texLoader = new THREE.TextureLoader()
+    const normalTex = texLoader.load('./assets/face-normal.webp')
+    normalTex.flipY = false
+    normalTex.colorSpace = THREE.NoColorSpace
+
     // =========================================================================
-    // RIGX DARK CHARCOAL-TITANIUM SHADER + SEAMLESS GEOMETRIC PERIMETER FEATHER
+    // RIGX DARK CHARCOAL-TITANIUM SHADER + REAL MICRO-DETAIL NORMAL MAP
     // =========================================================================
     const obsidianSculptMat = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(0x1d2734),
       metalness: 0.78,
-      roughness: 0.30,
-      clearcoat: 0.50,
-      clearcoatRoughness: 0.24,
-      reflectivity: 0.90,
-      envMapIntensity: 1.34,
+      roughness: 0.28,
+      clearcoat: 0.52,
+      clearcoatRoughness: 0.20,
+      reflectivity: 0.92,
+      envMapIntensity: 1.38,
+      normalMap: normalTex,
+      normalScale: new THREE.Vector2(1.15, 1.15),
       transparent: true,
       depthWrite: true,
       side: THREE.DoubleSide,
@@ -454,6 +462,7 @@ export const HeroViewport3D: React.FC<HeroViewport3DProps> = ({ className = '' }
       ro.disconnect()
       window.removeEventListener('pointermove', onPointerMove)
       morphMeshes.forEach((md) => md.geometry.dispose())
+      normalTex.dispose()
       obsidianSculptMat.dispose()
       envRT.dispose()
       pmremGenerator.dispose()
