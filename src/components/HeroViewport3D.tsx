@@ -22,6 +22,55 @@ function gauss2D(x: number, y: number, cx: number, cy: number, sx: number, sy: n
   return Math.exp(-0.5 * (dx * dx + dy * dy))
 }
 
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)))
+  return t * t * (3 - 2 * t)
+}
+
+/**
+ * Pure 3D geometric elliptical edge-feather attribute (immune to UV seams or scan pinholes).
+ * Keeps 100% full solidity across the entire face (eyes, brows, nose, cheeks, lips),
+ * while smoothly dissolving the ragged top-hair scan cutoff, behind-ear edges, and chin base
+ * into the dark #05070a studio void so the sculpture merges organically with the background.
+ */
+function attachGeometricEdgeFeather(
+  geometry: THREE.BufferGeometry,
+  vCenter: THREE.Vector3,
+  normDiv: number
+) {
+  const posAttr = geometry.attributes.position as THREE.BufferAttribute
+  const count = posAttr.count
+  const fade = new Float32Array(count)
+
+  for (let i = 0; i < count; i++) {
+    const nx = (posAttr.getX(i) - vCenter.x) / normDiv
+    const ny = (posAttr.getY(i) - vCenter.y) / normDiv
+    const nz = (posAttr.getZ(i) - vCenter.z) / normDiv
+
+    // 1. Soft top-hair scan cutoff feather (y from +0.26 -> +0.47 fades 1.0 -> 0.0)
+    const topFade = 1.0 - smoothstep(0.24, 0.46, ny)
+
+    // 2. Soft bottom chin/neck edge feather (y from -0.34 -> -0.49 fades 1.0 -> 0.0)
+    const bottomFade = smoothstep(-0.49, -0.32, ny)
+
+    // 3. Soft side/ear silhouette feather (|x| from 0.30 -> 0.44 fades 1.0 -> 0.0)
+    const sideFade = 1.0 - smoothstep(0.30, 0.44, Math.abs(nx))
+
+    // 4. Soft back-depth cutoff behind ears (z from -0.26 -> -0.02 fades 0.0 -> 1.0)
+    const depthFade = smoothstep(-0.27, -0.02, nz)
+
+    // 5. Gentle overall oval vignette centered on the facial features (0, -0.03)
+    const rx = nx / 0.42
+    const ry = (ny + 0.03) / 0.44
+    const ovalDist = Math.sqrt(rx * rx + ry * ry)
+    const ovalFade = 1.0 - smoothstep(0.76, 1.06, ovalDist)
+
+    fade[i] = topFade * bottomFade * sideFade * depthFade * ovalFade
+  }
+
+  geometry.setAttribute('aEdgeFade', new THREE.BufferAttribute(fade, 1))
+}
+
 function buildProceduralMorphs(
   geometry: THREE.BufferGeometry,
   vCenter: THREE.Vector3,
@@ -37,7 +86,6 @@ function buildProceduralMorphs(
   const puckerDelta = new Float32Array(count * 3)
   const blinkDelta = new Float32Array(count * 3)
 
-  // Displacement scale proportional to mesh raw size so amplitudes stay subtle & sculptural
   const amp = normDiv
 
   for (let i = 0; i < count; i++) {
@@ -45,22 +93,16 @@ function buildProceduralMorphs(
     const y = basePos[i * 3 + 1]
     const z = basePos[i * 3 + 2]
 
-    // Normalized face coordinates matching our Python landmark scan:
-    //   brows: y ~ +0.09..+0.19, |x| ~ 0.06..0.24
-    //   eyes:  y ~ +0.02..+0.09, |x| ~ 0.08..0.21
-    //   cheeks:y ~ -0.14..+0.02, |x| ~ 0.12..0.28
-    //   mouth: y ~ -0.27..-0.17, |x| ~ 0.00..0.18
     const nx = (x - vCenter.x) / normDiv
     const ny = (y - vCenter.y) / normDiv
     const nz = (z - vCenter.z) / normDiv
 
-    // Only deform front-facing facial regions (avoid moving back/ears)
     const frontMask = Math.max(0, Math.min(1, (nz - 0.04) / 0.16))
     if (frontMask <= 0.001) continue
 
     const signX = nx >= 0 ? 1 : -1
 
-    // 1. Subtle Confident Smile: mouth corners lift & widen slightly, upper cheeks softly puff
+    // 1. Subtle Confident Smile
     const wCornerL = gauss2D(nx, ny, -0.12, -0.22, 0.075, 0.055)
     const wCornerR = gauss2D(nx, ny, 0.12, -0.22, 0.075, 0.055)
     const wCorner = Math.max(wCornerL, wCornerR) * frontMask
@@ -72,20 +114,20 @@ function buildProceduralMorphs(
     smileDelta[i * 3 + 1] = (wCorner * 0.024 + wCheek * 0.011) * amp
     smileDelta[i * 3 + 2] = (-wCorner * 0.012 + wCheek * 0.012) * amp
 
-    // 2. Curious Brow Raise: left & right brow ridges lift smoothly
+    // 2. Curious Brow Raise
     const wBrowL = gauss2D(nx, ny, -0.13, 0.12, 0.095, 0.055)
     const wBrowR = gauss2D(nx, ny, 0.13, 0.12, 0.095, 0.055)
     const wBrow = Math.max(wBrowL, wBrowR) * frontMask
     browDelta[i * 3 + 1] = wBrow * 0.022 * amp
     browDelta[i * 3 + 2] = wBrow * 0.008 * amp
 
-    // 3. Subtle Thoughtful Pucker / Purse (RigX signature micro-expression)
+    // 3. Subtle Thoughtful Pucker / Purse
     const wLips = gauss2D(nx, ny, 0.0, -0.225, 0.11, 0.055) * frontMask
     puckerDelta[i * 3] = -nx * wLips * 0.12 * amp
     puckerDelta[i * 3 + 1] = wLips * 0.004 * amp
     puckerDelta[i * 3 + 2] = wLips * 0.024 * amp
 
-    // 4. Gentle Blink / Eye-Squint: upper eyelids dip slightly
+    // 4. Gentle Micro-Blink / Squint
     const wEyeL = gauss2D(nx, ny, -0.14, 0.065, 0.065, 0.032)
     const wEyeR = gauss2D(nx, ny, 0.14, 0.065, 0.065, 0.032)
     const wEye = Math.max(wEyeL, wEyeR) * frontMask
@@ -121,26 +163,26 @@ export const HeroViewport3D: React.FC<HeroViewport3DProps> = ({ className = '' }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     renderer.setSize(width, height)
     renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.toneMappingExposure = 1.28
+    renderer.toneMappingExposure = 1.22
     renderer.outputColorSpace = THREE.SRGBColorSpace
     container.innerHTML = ''
     container.appendChild(renderer.domElement)
 
     const scene = new THREE.Scene()
-    const camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 100)
-    camera.position.set(0, 0.04, 5.45)
+    const camera = new THREE.PerspectiveCamera(31, width / height, 0.1, 100)
+    camera.position.set(0, 0.04, 5.55)
     camera.lookAt(0, 0.0, 0)
 
     // =========================================================================
-    // RIGX-INSPIRED SCULPTURAL STUDIO PMREM DOME (NO CRUSHED BLACK VOIDS!)
-    // Broad luminous cool-steel softboxes so every facial plane reads clearly
+    // RIGX BALANCED DARK-OBSIDIAN STUDIO PMREM DOME
+    // Deep charcoal shadow pockets merge naturally into #05070a while broad
+    // cool-silver & icy-blue studio softboxes sculpt every facial plane crisply.
     // =========================================================================
     const pmremGenerator = new THREE.PMREMGenerator(renderer)
     pmremGenerator.compileEquirectangularShader()
 
     const envScene = new THREE.Scene()
-    // Mid-dark cool studio dome base (rich depth without crushing facial planes)
-    envScene.background = new THREE.Color(0x0d1522)
+    envScene.background = new THREE.Color(0x09101a)
 
     const addSoftbox = (
       w: number,
@@ -161,83 +203,116 @@ export const HeroViewport3D: React.FC<HeroViewport3DProps> = ({ className = '' }
       envScene.add(m)
     }
 
-    // Large upper-front beauty dish illuminating forehead, nose bridge, cheekbones & lips
-    addSoftbox(7.0, 4.8, 0xd8eeff, 1.2, [0.4, 3.2, 5.8])
-    // Soft frontal fill card directly in front so front-facing skin planes stay sculpted & readable
-    addSoftbox(6.0, 5.5, 0x5d88b3, 0.56, [0, 0.2, 6.8])
-    // Left icy-cyan wraparound softbox
-    addSoftbox(5.5, 9.0, 0x7bd4ff, 1.9, [-5.4, 0.6, 0.5])
-    // Right cool-blue wraparound softbox
-    addSoftbox(5.5, 9.0, 0x62b7f7, 2.0, [5.4, 0.8, 0.7])
+    // Upper-front sculpted cool-silver key softbox (carves brow, nose bridge, cheekbones & lips)
+    addSoftbox(6.0, 4.4, 0xdfeffc, 1.42, [1.1, 3.1, 5.6])
+    // Subtle neutral-cool front fill so eyes, nose sides & cheeks read effortlessly without looking bright blue
+    addSoftbox(5.6, 5.0, 0x567799, 0.56, [-0.4, 0.3, 6.8])
+    // Left icy-cyan studio rim softbox
+    addSoftbox(4.6, 8.8, 0x74ceff, 2.05, [-5.4, 0.5, 0.0])
+    // Right cool-blue studio rim softbox
+    addSoftbox(4.8, 8.8, 0x5cb4f5, 2.1, [5.4, 0.6, 0.1])
     // Overhead cool-white specular crown strip
-    addSoftbox(6.0, 3.2, 0xe8f6ff, 1.4, [0, 6.2, 0.8])
-    // Gentle chin/neck upward bounce
-    addSoftbox(7.0, 5.0, 0x2d5074, 0.75, [0, -5.2, 2.5])
+    addSoftbox(5.0, 2.4, 0xd8eefc, 1.25, [0, 6.2, 0.8])
+    // Subtle slate under-bounce
+    addSoftbox(6.0, 4.2, 0x223d59, 0.65, [0, -5.2, 2.4])
 
     const envRT = pmremGenerator.fromScene(envScene, 0.06)
     scene.environment = envRT.texture
 
-    // Direct sculptural studio lights (balanced key + fill + strong icy-blue dual rims)
-    const hemi = new THREE.HemisphereLight(0xb2d8fa, 0x162940, 0.58)
+    // Direct studio lights
+    const hemi = new THREE.HemisphereLight(0xaad4f5, 0x0c1522, 0.44)
     scene.add(hemi)
 
-    const frontKey = new THREE.DirectionalLight(0xeaf5ff, 1.45)
-    frontKey.position.set(1.4, 2.2, 4.8)
+    const frontKey = new THREE.DirectionalLight(0xeef6ff, 1.52)
+    frontKey.position.set(1.5, 2.3, 4.5)
     scene.add(frontKey)
 
-    const softFill = new THREE.DirectionalLight(0x7cb6e6, 0.65)
-    softFill.position.set(-2.6, 0.4, 4.0)
+    const softFill = new THREE.DirectionalLight(0x739fc7, 0.52)
+    softFill.position.set(-2.5, 0.3, 4.0)
     scene.add(softFill)
 
-    const leftRim = new THREE.SpotLight(0x6bd0ff, 26, 18, Math.PI * 0.42, 0.75, 1.3)
-    leftRim.position.set(-3.6, 1.0, -1.2)
+    const leftRim = new THREE.SpotLight(0x69cdff, 23, 18, Math.PI * 0.4, 0.78, 1.35)
+    leftRim.position.set(-3.7, 0.9, -1.3)
     scene.add(leftRim)
 
-    const rightRim = new THREE.SpotLight(0x4ea8f5, 28, 18, Math.PI * 0.42, 0.75, 1.3)
-    rightRim.position.set(3.6, 1.1, -1.0)
+    const rightRim = new THREE.SpotLight(0x4ba4f2, 25, 18, Math.PI * 0.4, 0.78, 1.35)
+    rightRim.position.set(3.7, 1.0, -1.1)
     scene.add(rightRim)
 
-    // Subtle pointer-following sheen light
-    const pointerLight = new THREE.PointLight(0xa3dcff, 3.8, 12, 1.6)
-    pointerLight.position.set(0.4, 0.4, 3.8)
+    const pointerLight = new THREE.PointLight(0x9ad8ff, 3.5, 11, 1.65)
+    pointerLight.position.set(0.5, 0.4, 3.6)
     scene.add(pointerLight)
 
     // =========================================================================
-    // SCULPTURAL SATIN GUNMETAL / DARK TITANIUM MATERIAL (RIGX LOOK)
-    // Moody charcoal-steel tone with crisp specular planes & icy-blue edge rim
+    // RIGX DARK CHARCOAL-TITANIUM SHADER + SEAMLESS GEOMETRIC PERIMETER FEATHER
     // =========================================================================
-    const satinTitaniumMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(0x253445),
-      metalness: 0.76,
-      roughness: 0.28,
-      clearcoat: 0.5,
-      clearcoatRoughness: 0.22,
+    const obsidianSculptMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(0x1d2734),
+      metalness: 0.79,
+      roughness: 0.27,
+      clearcoat: 0.56,
+      clearcoatRoughness: 0.19,
       reflectivity: 0.92,
-      envMapIntensity: 1.38,
+      envMapIntensity: 1.36,
+      transparent: true,
+      depthWrite: true,
       side: THREE.DoubleSide,
     })
 
-    // Subtle icy-blue Fresnel edge lift via onBeforeCompile so facial silhouette glows softly
-    satinTitaniumMat.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <dithering_fragment>',
-        `
-        vec3 viewDir = normalize(vViewPosition);
-        float fresnel = pow(1.0 - clamp(abs(dot(normalize(normal), viewDir)), 0.0, 1.0), 2.8);
-        gl_FragColor.rgb += vec3(0.24, 0.62, 0.92) * fresnel * 0.48;
-        #include <dithering_fragment>
-        `
-      )
+    obsidianSculptMat.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          `
+          #include <common>
+          attribute float aEdgeFade;
+          varying float vEdgeFade;
+          `
+        )
+        .replace(
+          '#include <begin_vertex>',
+          `
+          #include <begin_vertex>
+          vEdgeFade = aEdgeFade;
+          `
+        )
+
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `
+          #include <common>
+          varying float vEdgeFade;
+          `
+        )
+        .replace(
+          '#include <dithering_fragment>',
+          `
+          vec3 viewDir = normalize(vViewPosition);
+          vec3 nNorm = normalize(normal);
+          float ndotv = clamp(abs(dot(nNorm, viewDir)), 0.0, 1.0);
+
+          // Delicate RigX ice-blue grazing rim — suppressed on ragged outer perimeter
+          float fresnel = pow(1.0 - ndotv, 3.0);
+          float rimMask = smoothstep(0.25, 0.85, vEdgeFade);
+          gl_FragColor.rgb += vec3(0.22, 0.58, 0.88) * fresnel * 0.46 * rimMask;
+
+          // Smoothly melt outer scan perimeter into the dark #05070a studio void
+          vec3 voidColor = vec3(0.0196, 0.0275, 0.0392);
+          float colorBlend = smoothstep(0.06, 0.78, vEdgeFade);
+          gl_FragColor.rgb = mix(voidColor, gl_FragColor.rgb, colorBlend);
+
+          // Feather alpha cleanly at outer perimeter (zero hard cutout edge)
+          gl_FragColor.a = smoothstep(0.02, 0.52, vEdgeFade);
+          #include <dithering_fragment>
+          `
+        )
     }
 
-    // Pivot group controlled by mouse gaze & subtle breathing
     const pivot = new THREE.Group()
     scene.add(pivot)
 
-    // Measured from face-scan.glb midline profile:
-    // Chin (z=+0.37) projects ahead of forehead (z=+0.18) by ~19 deg.
-    // Pitching the inner mesh forward (+0.32 rad = +18.3 deg) aligns the face
-    // DEAD STRAIGHT when mouse is centered, so moving mouse DOWN looks DOWN!
+    // Calibrated rest pitch (+18.3 deg) so center gaze looks dead straight
     const BASE_PITCH_X = 0.32
 
     const morphMeshes: MorphData[] = []
@@ -257,7 +332,6 @@ export const HeroViewport3D: React.FC<HeroViewport3DProps> = ({ className = '' }
       root.position.sub(center)
       root.scale.setScalar(normScale)
 
-      // Apply neutral pitch calibration inside wrapper so pivot (0,0) = dead-straight gaze
       const calibratedInner = new THREE.Group()
       calibratedInner.add(root)
       calibratedInner.rotation.x = BASE_PITCH_X
@@ -271,20 +345,20 @@ export const HeroViewport3D: React.FC<HeroViewport3DProps> = ({ className = '' }
         if ((child as THREE.Mesh).isMesh) {
           const m = child as THREE.Mesh
           m.geometry.computeVertexNormals()
-          m.material = satinTitaniumMat
-
-          // Compute mesh-local bounds for accurate anatomical deformation
           m.geometry.computeBoundingBox()
           const mb = m.geometry.boundingBox!
           const mc = mb.getCenter(new THREE.Vector3())
           const ms = mb.getSize(new THREE.Vector3())
           const mMax = Math.max(ms.x, ms.y, ms.z) || 1
+
+          attachGeometricEdgeFeather(m.geometry, mc, mMax)
+          m.material = obsidianSculptMat
+
           morphMeshes.push(buildProceduralMorphs(m.geometry, mc, mMax))
         }
       })
     })
 
-    // Resize observer
     const handleResize = () => {
       if (!container) return
       const w = container.clientWidth
@@ -297,11 +371,6 @@ export const HeroViewport3D: React.FC<HeroViewport3DProps> = ({ className = '' }
     const ro = new ResizeObserver(handleResize)
     ro.observe(container)
 
-    // Smooth global window cursor gaze tracking
-    // Right-handed Three.js (+Y up, +Z toward camera):
-    //   cursor RIGHT (nx > 0) -> pivot.rotation.y > 0 (turn right)
-    //   cursor DOWN  (ny > 0) -> pivot.rotation.x > 0 (tilt chin down, look down!)
-    //   cursor UP    (ny < 0) -> pivot.rotation.x < 0 (tilt chin up, look up!)
     const pointer = {
       nx: 0,
       ny: 0,
@@ -320,7 +389,6 @@ export const HeroViewport3D: React.FC<HeroViewport3DProps> = ({ className = '' }
     }
     window.addEventListener('pointermove', onPointerMove, { passive: true })
 
-    // Smooth bell pulse helper for autonomous micro-expressions
     const pulse = (phase: number, center: number, width: number): number => {
       const d = (phase - center) / width
       if (Math.abs(d) >= 1) return 0
@@ -334,32 +402,28 @@ export const HeroViewport3D: React.FC<HeroViewport3DProps> = ({ className = '' }
       animId = requestAnimationFrame(animate)
       const t = clock.getElapsedTime()
 
-      // Smooth cursor gaze follow + subtle organic idle micro-drift
-      const idleY = Math.sin(t * 0.42) * 0.055
-      const idleX = Math.sin(t * 0.31) * 0.025
-      const targetY = (pointer.active ? pointer.nx * 0.44 : 0) + idleY
-      const targetX = (pointer.active ? pointer.ny * 0.28 : 0) + idleX
+      const idleY = Math.sin(t * 0.42) * 0.05
+      const idleX = Math.sin(t * 0.31) * 0.022
+      const targetY = (pointer.active ? pointer.nx * 0.42 : 0) + idleY
+      const targetX = (pointer.active ? pointer.ny * 0.27 : 0) + idleX
 
       pointer.rotY += (targetY - pointer.rotY) * 0.075
       pointer.rotX += (targetX - pointer.rotX) * 0.075
 
-      pivot.rotation.y = Math.max(-0.55, Math.min(0.55, pointer.rotY))
-      pivot.rotation.x = Math.max(-0.32, Math.min(0.36, pointer.rotX))
-      // Subtle natural roll when looking side-to-side
-      pivot.rotation.z = -pointer.rotY * 0.06
+      pivot.rotation.y = Math.max(-0.52, Math.min(0.52, pointer.rotY))
+      pivot.rotation.x = Math.max(-0.30, Math.min(0.35, pointer.rotX))
+      pivot.rotation.z = -pointer.rotY * 0.055
 
-      // Calm living breathing float
       if (headWrapper) {
-        headWrapper.position.y = Math.sin(t * 1.15) * 0.032
+        headWrapper.position.y = Math.sin(t * 1.15) * 0.028
       }
 
-      // Soft roving highlight tracking cursor
-      const targetLX = pointer.active ? pointer.nx * 2.4 : Math.cos(t * 0.55) * 1.6
-      const targetLY = pointer.active ? -pointer.ny * 1.8 + 0.5 : Math.sin(t * 0.45) * 0.8 + 0.5
+      const targetLX = pointer.active ? pointer.nx * 2.3 : Math.cos(t * 0.55) * 1.5
+      const targetLY = pointer.active ? -pointer.ny * 1.6 + 0.45 : Math.sin(t * 0.45) * 0.7 + 0.45
       pointerLight.position.x += (targetLX - pointerLight.position.x) * 0.06
       pointerLight.position.y += (targetLY - pointerLight.position.y) * 0.06
 
-      // Autonomous periodic facial micro-expressions (14s expression cycle + ~4.8s blink)
+      // Autonomous periodic facial micro-expressions
       const exprCycle = t % 14.0
       const wSmile = pulse(exprCycle, 3.2, 2.2) * 0.9
       const wBrow = pulse(exprCycle, 7.6, 1.8) * 0.85
@@ -396,7 +460,7 @@ export const HeroViewport3D: React.FC<HeroViewport3DProps> = ({ className = '' }
       ro.disconnect()
       window.removeEventListener('pointermove', onPointerMove)
       morphMeshes.forEach((md) => md.geometry.dispose())
-      satinTitaniumMat.dispose()
+      obsidianSculptMat.dispose()
       envRT.dispose()
       pmremGenerator.dispose()
       renderer.dispose()

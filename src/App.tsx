@@ -244,12 +244,12 @@ export default function App() {
         id="top"
         className="relative min-h-screen w-full flex flex-col justify-between pt-[92px] pb-7 sm:pb-9 overflow-hidden"
       >
-        {/* Soft obsidian-to-ice-blue studio radial glow behind the 3D head */}
+        {/* Soft obsidian-to-ice-blue atmospheric mist seamlessly cradling the 3D head */}
         <div
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'radial-gradient(ellipse 68% 58% at 50% 48%, rgba(42, 134, 200, 0.14) 0%, rgba(11, 22, 38, 0.28) 42%, rgba(5, 7, 10, 0.98) 78%)',
+              'radial-gradient(ellipse 62% 52% at 50% 47%, rgba(36, 118, 178, 0.13) 0%, rgba(12, 24, 42, 0.24) 38%, rgba(5, 7, 10, 0.98) 74%)',
           }}
         />
 
