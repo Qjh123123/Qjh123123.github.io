@@ -145,7 +145,7 @@ export const VisualCompareInspector: React.FC<VisualCompareInspectorProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-10">
           <div className="max-w-2xl">
             <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-sky-400/90 mb-3">
-              {lang === 'en' ? '02 / INTERACTIVE VISUAL INSPECTOR' : '02 / 交互式实机对比检视'}
+              {lang === 'en' ? '03 / INTERACTIVE VISUAL INSPECTOR' : '03 / 交互式实机对比检视'}
             </div>
             <h2 className="font-display text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.08]">
               <span className="text-white">

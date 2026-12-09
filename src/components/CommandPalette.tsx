@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Search, ArrowRight, Globe, Copy, Check, SlidersHorizontal, FileText, X, Github, Layers } from 'lucide-react'
+import { Search, ArrowRight, Globe, Copy, Check, SlidersHorizontal, FileText, X, Github, Sparkles } from 'lucide-react'
 import { PROJECTS, PROFILE } from '../data/portfolioData'
 import type { Lang, ProjectItem } from '../data/portfolioData'
 
@@ -94,6 +94,17 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               <button
                 type="button"
                 onClick={() => {
+                  onJumpToSection('playground')
+                  onClose()
+                }}
+                className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-slate-200 hover:bg-white/8 cursor-pointer"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-sky-400" />
+                <span>{lang === 'en' ? 'Interactive Playground (Jelly & Magic)' : '互动游乐场（果冻切开 / 手势魔法）'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
                   onJumpToSection('inspector')
                   onClose()
                 }}
@@ -101,17 +112,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               >
                 <SlidersHorizontal className="h-3.5 w-3.5 text-sky-400" />
                 <span>{lang === 'en' ? 'Visual Comparison Inspector' : '实机对比检视器'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onJumpToSection('architecture')
-                  onClose()
-                }}
-                className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-slate-200 hover:bg-white/8 cursor-pointer"
-              >
-                <Layers className="h-3.5 w-3.5 text-sky-400" />
-                <span>{lang === 'en' ? 'Systems & Architecture' : '系统架构与开发方法'}</span>
               </button>
               <button
                 type="button"

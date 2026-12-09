@@ -100,7 +100,7 @@ export const EngineeringStepper: React.FC<EngineeringStepperProps> = ({
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <div className="mb-14 max-w-2xl">
           <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-sky-400/90 mb-3">
-            {lang === 'en' ? '03 / SYSTEMS & ENGINEERING PROCESS' : '03 / 系统架构与工程方法'}
+            {lang === 'en' ? '04 / SYSTEMS & ENGINEERING PROCESS' : '04 / 系统架构与工程方法'}
           </div>
           <h2 className="font-display text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.08]">
             <span className="text-white">

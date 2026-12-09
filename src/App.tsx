@@ -24,6 +24,7 @@ import { ProjectCard } from './components/ProjectCard'
 import { ProjectModal } from './components/ProjectModal'
 import { VisualCompareInspector } from './components/VisualCompareInspector'
 import { EngineeringStepper } from './components/EngineeringStepper'
+import { InteractivePlayground } from './components/InteractivePlayground'
 import { CommandPalette } from './components/CommandPalette'
 import { ScrambleText } from './components/ScrambleText'
 import { MarqueeTicker } from './components/MarqueeTicker'
@@ -52,9 +53,10 @@ const MARQUEE_ITEMS_ZH = [
 const SECTIONS = [
   { id: 'top', label: { en: 'Overview', zh: '首页' } },
   { id: 'works', label: { en: 'Selected Works', zh: '精选作品' } },
-  { id: 'inspector', label: { en: 'Visual Inspector', zh: '对比检视' } },
-  { id: 'architecture', label: { en: 'Systems & Process', zh: '系统架构' } },
-  { id: 'experience', label: { en: 'Experience & Stack', zh: '履历与能力' } },
+  { id: 'playground', label: { en: 'Playground', zh: '互动游乐场' } },
+  { id: 'inspector', label: { en: 'Visual Inspector', zh: '实机对比' } },
+  { id: 'architecture', label: { en: 'Systems', zh: '系统架构' } },
+  { id: 'experience', label: { en: 'Experience', zh: '履历与能力' } },
   { id: 'contact', label: { en: 'Contact', zh: '联系' } },
 ]
 
@@ -170,9 +172,9 @@ export default function App() {
           <nav className="hidden md:flex items-center gap-1 text-[13px] font-medium text-slate-300">
             {[
               { id: 'works', label: lang === 'en' ? 'Works' : '作品' },
-              { id: 'inspector', label: lang === 'en' ? 'Visual Inspector' : '实机对比' },
-              { id: 'architecture', label: lang === 'en' ? 'Systems' : '系统架构' },
-              { id: 'experience', label: lang === 'en' ? 'Experience' : '履历与能力' },
+              { id: 'playground', label: lang === 'en' ? 'Playground' : '互动实验' },
+              { id: 'inspector', label: lang === 'en' ? 'Inspector' : '实机对比' },
+              { id: 'experience', label: lang === 'en' ? 'Experience' : '履历' },
               { id: 'contact', label: lang === 'en' ? 'Contact' : '联系' },
             ].map((item) => (
               <button
@@ -317,11 +319,11 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => scrollToSection('inspector')}
+                  onClick={() => scrollToSection('playground')}
                   className="text-slate-300 hover:text-white transition-colors cursor-pointer"
                 >
                   <ScrambleText
-                    text={lang === 'en' ? 'VISUAL COMPARISON ⟶' : '实机对比检视 ⟶'}
+                    text={lang === 'en' ? 'INTERACTIVE PLAYGROUND ⟶' : '体验物理与魔法沙盒 ⟶'}
                   />
                 </button>
               </div>
@@ -413,7 +415,12 @@ export default function App() {
       </section>
 
       {/* ====================================================================
-          02 / RIGX-STYLE INTERACTIVE BEFORE/AFTER VISUAL INSPECTOR (DARK)
+          02 / INTERACTIVE PLAYGROUND (JELLY SLICE · GESTURE MAGIC · FLUID)
+         ==================================================================== */}
+      <InteractivePlayground lang={lang} />
+
+      {/* ====================================================================
+          03 / RIGX-STYLE INTERACTIVE BEFORE/AFTER VISUAL INSPECTOR (DARK)
          ==================================================================== */}
       <VisualCompareInspector lang={lang} onOpenProject={setSelectedProject} />
 
@@ -432,7 +439,7 @@ export default function App() {
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
               <div className="max-w-2xl">
                 <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#0e7aad] mb-3">
-                  {lang === 'en' ? '04 / EXPERIENCE & RESEARCH' : '04 / 科研、实习与教育背景'}
+                  {lang === 'en' ? '05 / EXPERIENCE & RESEARCH' : '05 / 科研、实习与教育背景'}
                 </div>
                 <h2 className="font-display text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.08]">
                   <span className="text-[#0b111b]">
@@ -637,7 +644,7 @@ export default function App() {
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-10 pb-16 border-b border-white/[0.08]">
             <div className="space-y-4 max-w-xl">
               <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#56b4e9]">
-                {lang === 'en' ? '05 / CONTACT' : '05 / 联系与资料'}
+                {lang === 'en' ? '06 / CONTACT' : '06 / 联系与资料'}
               </div>
               <h2 className="font-display text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.08]">
                 <span className="text-white">
