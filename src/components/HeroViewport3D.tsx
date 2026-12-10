@@ -389,7 +389,19 @@ export const HeroViewport3D: React.FC<HeroViewport3DProps> = ({ className = '' }
       pointer.ny = Math.max(-1, Math.min(1, (e.clientY - cy) / (window.innerHeight * 0.48)))
       pointer.active = true
     }
+    const resetPointerGaze = () => {
+      pointer.nx = 0
+      pointer.ny = 0
+      pointer.active = false
+    }
+    const onMouseOut = (e: MouseEvent) => {
+      if (!e.relatedTarget) resetPointerGaze()
+    }
+
     window.addEventListener('pointermove', onPointerMove, { passive: true })
+    document.documentElement.addEventListener('mouseleave', resetPointerGaze)
+    window.addEventListener('mouseout', onMouseOut)
+    window.addEventListener('blur', resetPointerGaze)
 
     const pulse = (phase: number, center: number, width: number): number => {
       const d = (phase - center) / width
@@ -461,6 +473,9 @@ export const HeroViewport3D: React.FC<HeroViewport3DProps> = ({ className = '' }
       cancelAnimationFrame(animId)
       ro.disconnect()
       window.removeEventListener('pointermove', onPointerMove)
+      document.documentElement.removeEventListener('mouseleave', resetPointerGaze)
+      window.removeEventListener('mouseout', onMouseOut)
+      window.removeEventListener('blur', resetPointerGaze)
       morphMeshes.forEach((md) => md.geometry.dispose())
       normalTex.dispose()
       obsidianSculptMat.dispose()
