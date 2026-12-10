@@ -12,14 +12,13 @@ interface RainbowJellyStudioProps {
 }
 
 const FLAVOR_PALETTES: Record<FlavorPreset, number[]> = {
-  rainbow: [0xff3b5c, 0xff8b24, 0xffd82b, 0x4cd964, 0x29b6f6, 0x9b5cff],
-  pastel: [0xff8fab, 0xffb88c, 0xffe680, 0x8be9b5, 0x85d4ff, 0xc89eff],
-  citrus: [0xff4d6d, 0xff7b29, 0xffc300, 0x9ef01a, 0x38b000, 0x00bbf9],
+  rainbow: [0xff2e55, 0xff7f1a, 0xffd21f, 0x35cc58, 0x1ea8f0, 0x8e4dff],
+  pastel: [0xff7da0, 0xffa878, 0xffe066, 0x6ee0a4, 0x6ac8ff, 0xba8cff],
+  citrus: [0xff3b5c, 0xff6e1a, 0xffbe00, 0x8ae010, 0x26a83a, 0x00a8e8],
 }
 
 /**
  * Builds a plump, smooth 3D translucent Gummy Bear group (head, 2 ears, snout, belly, 4 limbs)
- * + a colored caustic floor glow disc that tracks beneath the bear.
  */
 function createGummyBearMesh(colorHex: number): {
   group: THREE.Group
@@ -31,11 +30,11 @@ function createGummyBearMesh(colorHex: number): {
   const mat = new THREE.MeshPhysicalMaterial({
     color: baseColor,
     emissive: baseColor.clone().multiplyScalar(0.08),
-    roughness: 0.10,
+    roughness: 0.1,
     metalness: 0.02,
     clearcoat: 1.0,
     clearcoatRoughness: 0.06,
-    transmission: 0.18,
+    transmission: 0.16,
     thickness: 1.2,
     attenuationColor: baseColor,
     attenuationDistance: 0.55,
@@ -62,28 +61,19 @@ function createGummyBearMesh(colorHex: number): {
   const earGeo = new THREE.SphereGeometry(0.06, 14, 12)
   const limbGeo = new THREE.CapsuleGeometry(0.055, 0.08, 8, 12)
 
-  // Chubby belly / torso
   addPart(sphere, [0, 0.21, 0], [0.95, 1.12, 0.82])
-  // Round head
   addPart(sphere, [0, 0.44, 0.01], [0.82, 0.78, 0.78])
-  // Snout
   addPart(earGeo, [0, 0.41, 0.135], [1.15, 0.85, 0.9])
-  // Two round ears
   addPart(earGeo, [-0.105, 0.54, 0.0], [1.0, 1.0, 0.68])
   addPart(earGeo, [0.105, 0.54, 0.0], [1.0, 1.0, 0.68])
-  // Stubby arms
   addPart(limbGeo, [-0.155, 0.27, 0.04], [0.9, 0.85, 0.9], [0.25, 0, 0.55])
   addPart(limbGeo, [0.155, 0.27, 0.04], [0.9, 0.85, 0.9], [0.25, 0, -0.55])
-  // Stubby legs (seated / standing plump stance)
   addPart(limbGeo, [-0.085, 0.08, 0.07], [1.0, 0.88, 1.0], [1.15, 0.18, 0])
   addPart(limbGeo, [0.085, 0.08, 0.07], [1.0, 0.88, 1.0], [1.15, -0.18, 0])
 
   return { group, mat }
 }
 
-/**
- * Generates a soft radial texture for colored gummy-bear floor caustics & contact shadows.
- */
 function createRadialGlowTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas')
   c.width = 128
@@ -98,6 +88,52 @@ function createRadialGlowTexture(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(c)
   tex.needsUpdate = true
   return tex
+}
+
+/**
+ * Creates a stencil-masking group (BackSide Inc + FrontSide Dec) for a watertight mesh
+ * clipped by `plane`, enabling a 100% solid flat cross-section cap in WebGL!
+ */
+function createStencilGroup(
+  geometry: THREE.BufferGeometry,
+  plane: THREE.Plane,
+  baseRenderOrder: number
+): THREE.Group {
+  const group = new THREE.Group()
+
+  const backMat = new THREE.MeshBasicMaterial({
+    depthWrite: false,
+    depthTest: false,
+    colorWrite: false,
+    stencilWrite: true,
+    stencilFunc: THREE.AlwaysStencilFunc,
+    side: THREE.BackSide,
+    clippingPlanes: [plane],
+    stencilFail: THREE.IncrementWrapStencilOp,
+    stencilZFail: THREE.IncrementWrapStencilOp,
+    stencilZPass: THREE.IncrementWrapStencilOp,
+  })
+  const backMesh = new THREE.Mesh(geometry, backMat)
+  backMesh.renderOrder = baseRenderOrder
+  group.add(backMesh)
+
+  const frontMat = new THREE.MeshBasicMaterial({
+    depthWrite: false,
+    depthTest: false,
+    colorWrite: false,
+    stencilWrite: true,
+    stencilFunc: THREE.AlwaysStencilFunc,
+    side: THREE.FrontSide,
+    clippingPlanes: [plane],
+    stencilFail: THREE.DecrementWrapStencilOp,
+    stencilZFail: THREE.DecrementWrapStencilOp,
+    stencilZPass: THREE.DecrementWrapStencilOp,
+  })
+  const frontMesh = new THREE.Mesh(geometry, frontMat)
+  frontMesh.renderOrder = baseRenderOrder + 1
+  group.add(frontMesh)
+
+  return group
 }
 
 interface BearPhysics {
@@ -165,7 +201,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
     apiRef.current?.setFlavor(flavor)
   }, [flavor])
 
-  // Keyboard shortcuts 1 / 2 / 3 / R when section is near viewport
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
@@ -191,6 +226,7 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
       renderer = new THREE.WebGLRenderer({
         antialias: true,
         alpha: false,
+        stencil: true, // REQUIRED for solid 3D slice cross-section capping!
         powerPreference: 'high-performance',
       })
     } catch {
@@ -214,22 +250,22 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
     scene.fog = new THREE.Fog(0xf3f5f9, 10.5, 22)
 
     const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 60)
-    const camBase = { az: 0, el: 0.24, dist: 6.4 }
-    const camCur = { az: 0, el: 0.24, dist: 6.4 }
+    const camBase = { az: 0, el: 0.22, dist: 6.4 }
+    const camCur = { az: 0, el: 0.22, dist: 6.4 }
 
     const updateCamera = () => {
       const r = camCur.dist
       camera.position.set(
         Math.sin(camCur.az) * Math.cos(camCur.el) * r,
-        Math.sin(camCur.el) * r + 0.45,
+        Math.sin(camCur.el) * r + 0.42,
         Math.cos(camCur.az) * Math.cos(camCur.el) * r
       )
-      camera.lookAt(0, 0.18, 0)
+      camera.lookAt(0, 0.2, 0)
     }
     updateCamera()
 
     // =========================================================================
-    // BRIGHT EDITORIAL STUDIO PMREM ENVIRONMENT (POKEABLE / GUMMY BEAR FEEL)
+    // BRIGHT EDITORIAL STUDIO PMREM ENVIRONMENT
     // =========================================================================
     const pmremGenerator = new THREE.PMREMGenerator(renderer)
     pmremGenerator.compileEquirectangularShader()
@@ -255,17 +291,16 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
       envScene.add(m)
     }
     addPanel(10, 6, 0xffffff, 2.2, [0, 7, 2])
-    addPanel(7, 8, 0xfff5ec, 1.8, [-6.5, 2.5, 3])
-    addPanel(7, 8, 0xe6f4ff, 1.8, [6.5, 2.5, 3])
+    addPanel(7, 8, 0xfff5ec, 1.75, [-6.5, 2.5, 3])
+    addPanel(7, 8, 0xe6f4ff, 1.75, [6.5, 2.5, 3])
     addPanel(8, 4, 0xffffff, 1.6, [0, 2.0, -7])
     const envRT = pmremGenerator.fromScene(envScene, 0.04)
     scene.environment = envRT.texture
 
-    // Crisp studio lighting (balanced contrast so translucent jelly colors stay rich & jewel-like)
-    const hemi = new THREE.HemisphereLight(0xffffff, 0xcad4e4, 0.82)
+    const hemi = new THREE.HemisphereLight(0xffffff, 0xc4d0e2, 0.85)
     scene.add(hemi)
 
-    const keyLight = new THREE.DirectionalLight(0xfffaf5, 1.45)
+    const keyLight = new THREE.DirectionalLight(0xfffaf5, 1.5)
     keyLight.position.set(3.5, 6.5, 5.0)
     scene.add(keyLight)
 
@@ -276,7 +311,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
     const torchLight = new THREE.PointLight(0xff7b29, 0, 5.5, 1.6)
     scene.add(torchLight)
 
-    // Seamless bright studio cyclorama floor
     const FLOOR_Y = -1.15
     const floorMat = new THREE.MeshStandardMaterial({
       color: 0xf1f3f8,
@@ -289,32 +323,29 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
     floor.position.y = FLOOR_Y
     scene.add(floor)
 
-    // Soft rainbow caustic shadow under the central jelly face
     const glowTex = createRadialGlowTexture()
     const faceShadowMat = new THREE.MeshBasicMaterial({
       map: glowTex,
-      color: 0xb8c8e2,
+      color: 0xa6bad6,
       transparent: true,
       opacity: 0.55,
       depthWrite: false,
     })
-    const faceShadow = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.0), faceShadowMat)
+    const faceShadow = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 3.1), faceShadowMat)
     faceShadow.rotation.x = -Math.PI / 2
     faceShadow.position.set(0, FLOOR_Y + 0.008, 0.1)
     scene.add(faceShadow)
 
     // =========================================================================
-    // 6-LAYER TRANSLUCENT RAINBOW JELLY FACE SHADER (REAL-TIME VERTEX PHYSICS)
-    // Uses Jiahao's face-scan.glb + face-normal.webp + custom GLSL 6-stripe
-    // Beer-Lambert rainbow layers + thermal torch caramelization glow!
+    // 6-LAYER SOLID RAINBOW JELLY SHADER + SOLID STENCIL CROSS-SECTION CAP
     // =========================================================================
-    const texLoader = new THREE.TextureLoader()
-    const normalTex = texLoader.load('./assets/face-normal.webp')
-    normalTex.flipY = false
-    normalTex.colorSpace = THREE.NoColorSpace
-
     const shaderUniforms = {
       uTime: { value: 0 },
+      uMinY: { value: -1.1 },
+      uSpanY: { value: 2.2 },
+      uHalfOffsetA: { value: new THREE.Vector3() },
+      uHalfOffsetB: { value: new THREE.Vector3() },
+      uRootY: { value: 0.28 },
       uC0: { value: new THREE.Color(FLAVOR_PALETTES.rainbow[0]) },
       uC1: { value: new THREE.Color(FLAVOR_PALETTES.rainbow[1]) },
       uC2: { value: new THREE.Color(FLAVOR_PALETTES.rainbow[2]) },
@@ -323,26 +354,46 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
       uC5: { value: new THREE.Color(FLAVOR_PALETTES.rainbow[5]) },
     }
 
+    const RAINBOW_GLSL_FN = `
+      uniform float uTime;
+      uniform vec3 uC0;
+      uniform vec3 uC1;
+      uniform vec3 uC2;
+      uniform vec3 uC3;
+      uniform vec3 uC4;
+      uniform vec3 uC5;
+
+      vec3 sampleRainbowLayer(float y01, vec3 p) {
+        float wave = sin(p.x * 14.0 + uTime * 1.0) * 0.016 + cos(p.z * 12.0 - uTime * 0.8) * 0.014;
+        float t = clamp(y01 + wave, 0.0, 1.0) * 5.0;
+        float f = fract(t);
+        float blend = smoothstep(0.36, 0.64, f);
+        if (t < 1.0) return mix(uC5, uC4, blend);
+        if (t < 2.0) return mix(uC4, uC3, blend);
+        if (t < 3.0) return mix(uC3, uC2, blend);
+        if (t < 4.0) return mix(uC2, uC1, blend);
+        return mix(uC1, uC0, blend);
+      }
+    `
+
     const clipPlaneA = new THREE.Plane(new THREE.Vector3(1, 0, 0), 100)
     const clipPlaneB = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 100)
 
     const createRainbowJellyMaterial = (clipPlane: THREE.Plane) => {
       const mat = new THREE.MeshPhysicalMaterial({
         color: 0xffffff,
-        roughness: 0.09,
+        roughness: 0.1,
         metalness: 0.02,
         clearcoat: 1.0,
         clearcoatRoughness: 0.05,
-        transmission: 0.14,
-        thickness: 1.8,
+        transmission: 0.08,
+        thickness: 2.0,
         ior: 1.46,
-        reflectivity: 0.98,
+        reflectivity: 0.96,
         envMapIntensity: 1.12,
-        normalMap: normalTex,
-        normalScale: new THREE.Vector2(1.05, 1.05),
         transparent: true,
-        opacity: 0.93,
-        side: THREE.DoubleSide,
+        opacity: 0.96,
+        side: THREE.FrontSide, // Watertight solid: FrontSide prevents any hollow look!
         clippingPlanes: [clipPlane],
       })
 
@@ -382,30 +433,10 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
             '#include <common>',
             `
             #include <common>
-            uniform float uTime;
-            uniform vec3 uC0;
-            uniform vec3 uC1;
-            uniform vec3 uC2;
-            uniform vec3 uC3;
-            uniform vec3 uC4;
-            uniform vec3 uC5;
+            ${RAINBOW_GLSL_FN}
             varying float vHeat;
             varying float vLayerCoord;
             varying vec3 vObjPos;
-
-            vec3 sampleRainbowLayer(float y01, vec3 p) {
-              // Subtle organic wavy boundary between the 6 jelly layers (pokeable style!)
-              float wave = sin(p.x * 16.0 + uTime * 1.1) * 0.018 + cos(p.z * 14.0 - uTime * 0.9) * 0.014;
-              float t = clamp(y01 + wave, 0.0, 1.0) * 5.0;
-              float f = fract(t);
-              // Crisp yet softly blended gelatin layer seam
-              float blend = smoothstep(0.38, 0.62, f);
-              if (t < 1.0) return mix(uC5, uC4, blend);
-              if (t < 2.0) return mix(uC4, uC3, blend);
-              if (t < 3.0) return mix(uC3, uC2, blend);
-              if (t < 4.0) return mix(uC2, uC1, blend);
-              return mix(uC1, uC0, blend);
-            }
             `
           )
           .replace(
@@ -413,16 +444,16 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
             `
             #include <color_fragment>
             vec3 jellyCol = sampleRainbowLayer(vLayerCoord, vObjPos);
-            // Beer-Lambert jewel-like candy richness (prevents milky washout against bright cyclorama)
-            jellyCol = pow(max(jellyCol, vec3(0.01)), vec3(1.22)) * 0.92;
+            // Rich translucent Haribo/pokeable gelatin saturation
+            jellyCol = pow(max(jellyCol, vec3(0.01)), vec3(1.25)) * 0.87;
 
-            // Suspended micro-bubbles sparkle subtly inside the translucent jelly
-            float bubble = smoothstep(0.955, 0.99, sin(vObjPos.x * 145.0) * sin(vObjPos.y * 145.0) * sin(vObjPos.z * 145.0));
-            jellyCol = mix(jellyCol, vec3(1.0), bubble * 0.32);
+            // Tiny suspended internal bubbles
+            float bubble = smoothstep(0.955, 0.99, sin(vObjPos.x * 135.0) * sin(vObjPos.y * 135.0) * sin(vObjPos.z * 135.0));
+            jellyCol = mix(jellyCol, vec3(1.0), bubble * 0.28);
 
-            // Torch thermal caramelization & warm glowing sear
+            // Torch thermal glow & caramelization
             vec3 warmGlow = vec3(1.0, 0.48, 0.08);
-            vec3 searedCaramel = vec3(0.24, 0.07, 0.02);
+            vec3 searedCaramel = vec3(0.22, 0.06, 0.015);
             jellyCol = mix(jellyCol, warmGlow, smoothstep(0.12, 0.55, vHeat) * 0.72);
             jellyCol = mix(jellyCol, searedCaramel, smoothstep(0.55, 1.0, vHeat) * 0.88);
 
@@ -432,14 +463,12 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
           .replace(
             '#include <dithering_fragment>',
             `
-            // Beer-Lambert depth shading + glossy wet Fresnel rim
             vec3 vDir = normalize(vViewPosition);
             float ndotv = clamp(abs(dot(normalize(normal), vDir)), 0.0, 1.0);
-            float fresnel = pow(1.0 - ndotv, 2.5);
+            float fresnel = pow(1.0 - ndotv, 2.4);
             vec3 edgeCol = sampleRainbowLayer(vLayerCoord, vObjPos);
-            // Slightly deeper core absorption for 3D sculptural clarity of nose, eyes & lips
-            gl_FragColor.rgb *= mix(0.84, 1.04, 1.0 - ndotv * 0.45);
-            gl_FragColor.rgb += edgeCol * fresnel * 0.46;
+            gl_FragColor.rgb *= mix(0.84, 1.04, 1.0 - ndotv * 0.42);
+            gl_FragColor.rgb += edgeCol * fresnel * 0.44;
             gl_FragColor.rgb += vec3(1.0, 0.45, 0.08) * smoothstep(0.2, 0.95, vHeat) * 0.42;
             #include <dithering_fragment>
             `
@@ -449,12 +478,121 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
       return mat
     }
 
+    /**
+     * Solid cross-section cap material rendered via stencil buffer (`NotEqualStencilFunc` != 0)
+     * so slicing the 3D head reveals a flat, glossy, 6-layer solid rainbow interior!
+     */
+    const createCapMaterial = (halfOffsetUniform: { value: THREE.Vector3 }) => {
+      const capMat = new THREE.MeshPhysicalMaterial({
+        color: 0xffffff,
+        roughness: 0.22, // Wet freshly-cut gelatin sheen without grazing white-studio washout!
+        metalness: 0.0,
+        clearcoat: 0.32,
+        clearcoatRoughness: 0.16,
+        ior: 1.38,
+        reflectivity: 0.38,
+        envMapIntensity: 0.26, // Low env reflection so bright studio backdrop never turns flat cut plane white!
+        side: THREE.DoubleSide,
+        stencilWrite: true,
+        stencilRef: 0,
+        stencilFunc: THREE.NotEqualStencilFunc,
+        stencilFail: THREE.ZeroStencilOp,
+        stencilZFail: THREE.ZeroStencilOp,
+        stencilZPass: THREE.ZeroStencilOp,
+      })
+
+      capMat.onBeforeCompile = (shader) => {
+        shader.uniforms.uTime = shaderUniforms.uTime
+        shader.uniforms.uMinY = shaderUniforms.uMinY
+        shader.uniforms.uSpanY = shaderUniforms.uSpanY
+        shader.uniforms.uRootY = shaderUniforms.uRootY
+        shader.uniforms.uHalfOffset = halfOffsetUniform
+        shader.uniforms.uC0 = shaderUniforms.uC0
+        shader.uniforms.uC1 = shaderUniforms.uC1
+        shader.uniforms.uC2 = shaderUniforms.uC2
+        shader.uniforms.uC3 = shaderUniforms.uC3
+        shader.uniforms.uC4 = shaderUniforms.uC4
+        shader.uniforms.uC5 = shaderUniforms.uC5
+
+        shader.vertexShader = shader.vertexShader
+          .replace(
+            '#include <common>',
+            `
+            #include <common>
+            varying vec3 vCapWorldPos;
+            `
+          )
+          .replace(
+            '#include <begin_vertex>',
+            `
+            #include <begin_vertex>
+            vCapWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+            `
+          )
+
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            '#include <common>',
+            `
+            #include <common>
+            ${RAINBOW_GLSL_FN}
+            uniform float uMinY;
+            uniform float uSpanY;
+            uniform float uRootY;
+            uniform vec3 uHalfOffset;
+            varying vec3 vCapWorldPos;
+            `
+          )
+          .replace(
+            '#include <color_fragment>',
+            `
+            #include <color_fragment>
+            // Recover exact local position inside this moved half so rainbow layers align 1:1 with the outer shell!
+            vec3 localP = vCapWorldPos - vec3(0.0, uRootY, 0.0) - uHalfOffset;
+            float y01 = clamp((localP.y - uMinY) / max(0.001, uSpanY), 0.0, 1.0);
+            vec3 cutCol = sampleRainbowLayer(y01, localP);
+            // Rich jewel interior core + tiny micro-bubbles across the freshly sliced cross-section!
+            cutCol = pow(max(cutCol, vec3(0.01)), vec3(1.38)) * 0.88;
+            float bub = smoothstep(0.945, 0.99, sin(localP.x * 95.0) * sin(localP.y * 95.0) * cos(localP.z * 95.0));
+            cutCol = mix(cutCol, vec3(1.0), bub * 0.36);
+            diffuseColor.rgb *= cutCol;
+            `
+          )
+          .replace(
+            '#include <emissivemap_fragment>',
+            `
+            #include <emissivemap_fragment>
+            // Subsurface internal candy glow so cut layers stay vividly colorful at every camera angle!
+            vec3 sssLocal = vCapWorldPos - vec3(0.0, uRootY, 0.0) - uHalfOffset;
+            float sssY = clamp((sssLocal.y - uMinY) / max(0.001, uSpanY), 0.0, 1.0);
+            vec3 sssCol = pow(max(sampleRainbowLayer(sssY, sssLocal), vec3(0.01)), vec3(1.32));
+            totalEmissiveRadiance += sssCol * 0.24;
+            `
+          )
+      }
+
+      return capMat
+    }
+
     const jellyMatA = createRainbowJellyMaterial(clipPlaneA)
     const jellyMatB = createRainbowJellyMaterial(clipPlaneB)
+    const capMatA = createCapMaterial(shaderUniforms.uHalfOffsetA)
+    const capMatB = createCapMaterial(shaderUniforms.uHalfOffsetB)
 
-    // Soft-body state for the 3D Rainbow Jelly Face (Half A + Half B)
+    const capPlaneGeo = new THREE.PlaneGeometry(5.0, 5.0)
+    const capMeshA = new THREE.Mesh(capPlaneGeo, capMatA)
+    capMeshA.renderOrder = 3
+    capMeshA.visible = false
+    scene.add(capMeshA)
+
+    const capMeshB = new THREE.Mesh(capPlaneGeo, capMatB)
+    capMeshB.renderOrder = 6
+    capMeshB.visible = false
+    scene.add(capMeshB)
+
+    // Soft-body root for the solid full 3D head
     const jellyRoot = new THREE.Group()
-    jellyRoot.position.set(0, 0.32, 0)
+    jellyRoot.position.set(0, 0.28, 0)
     scene.add(jellyRoot)
 
     const halfAGroup = new THREE.Group()
@@ -469,13 +607,13 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
     let heatArr: Float32Array | null = null
     let meshA: THREE.Mesh | null = null
     let meshB: THREE.Mesh | null = null
-    let meshScale = 1
-
-    const BASE_PITCH_X = 0.24
+    let stencilGroupA: THREE.Group | null = null
+    let stencilGroupB: THREE.Group | null = null
     let isDisposed = false
 
     const loader = new GLTFLoader()
-    loader.load('./assets/face-scan.glb', (gltf) => {
+    // Load our 100% WATERTIGHT SOLID FULL HEAD reconstructed in Blender 5.1!
+    loader.load('./assets/face-solid.glb', (gltf) => {
       if (isDisposed) return
       let srcMesh: THREE.Mesh | null = null
       gltf.scene.traverse((c) => {
@@ -489,18 +627,18 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
       const center = box.getCenter(new THREE.Vector3())
       const size = box.getSize(new THREE.Vector3())
       const maxDim = Math.max(size.x, size.y, size.z) || 1
-      meshScale = 2.15 / maxDim
+      const scale = 2.22 / maxDim
 
-      // Center and normalize in geometry space so clipping & vertex physics are super clean
       g.translate(-center.x, -center.y, -center.z)
-      g.scale(meshScale, meshScale, meshScale)
-      g.rotateX(BASE_PITCH_X)
+      g.scale(scale, scale, scale)
       g.computeVertexNormals()
       g.computeBoundingBox()
 
       const b2 = g.boundingBox!
       const minY = b2.min.y
       const spanY = Math.max(0.001, b2.max.y - b2.min.y)
+      shaderUniforms.uMinY.value = minY
+      shaderUniforms.uSpanY.value = spanY
 
       const posAttr = g.attributes.position as THREE.BufferAttribute
       const count = posAttr.count
@@ -518,11 +656,23 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
       g.setAttribute('aLayerCoord', new THREE.BufferAttribute(layerCoord, 1))
       jellyGeo = g
 
+      // Solid outer shells + stencil-buffer solid cross-section mask groups!
       meshA = new THREE.Mesh(g, jellyMatA)
-      meshB = new THREE.Mesh(g, jellyMatB)
-      meshB.visible = false
+      meshA.renderOrder = 7
       halfAGroup.add(meshA)
+
+      stencilGroupA = createStencilGroup(g, clipPlaneA, 1)
+      stencilGroupA.visible = false
+      halfAGroup.add(stencilGroupA)
+
+      meshB = new THREE.Mesh(g, jellyMatB)
+      meshB.renderOrder = 8
+      meshB.visible = false
       halfBGroup.add(meshB)
+
+      stencilGroupB = createStencilGroup(g, clipPlaneB, 4)
+      stencilGroupB.visible = false
+      halfBGroup.add(stencilGroupB)
     })
 
     // =========================================================================
@@ -546,7 +696,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
       group.rotation.y = rotY
       bearRoot.add(group)
 
-      // Colored caustic floor glow matching the gummy bear's candy hue!
       const shadowMat = new THREE.MeshBasicMaterial({
         map: glowTex,
         color: colorHex,
@@ -554,7 +703,10 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
         opacity: 0.42,
         depthWrite: false,
       })
-      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.95 * scaleBase, 0.95 * scaleBase), shadowMat)
+      const shadow = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.95 * scaleBase, 0.95 * scaleBase),
+        shadowMat
+      )
       shadow.rotation.x = -Math.PI / 2
       shadow.position.set(x, FLOOR_Y + 0.012, z)
       bearRoot.add(shadow)
@@ -580,7 +732,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
     }
 
     const scatterInitialBears = (paletteKey: FlavorPreset) => {
-      // Clear existing
       while (bears.length > 0) {
         const b = bears.pop()!
         bearRoot.remove(b.group)
@@ -591,9 +742,8 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
       const pal = FLAVOR_PALETTES[paletteKey]
       const count = 14
       for (let i = 0; i < count; i++) {
-        // Arrange organically in a studio semicircle around the central jelly face
         const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.28
-        const radius = 1.85 + Math.random() * 1.45
+        const radius = 1.9 + Math.random() * 1.45
         const bx = Math.cos(angle) * radius * 1.18
         const bz = Math.sin(angle) * radius * 0.78 + 0.25
         spawnBear(bx, FLOOR_Y, bz, pal[i % pal.length])
@@ -602,10 +752,7 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
     }
     scatterInitialBears('rainbow')
 
-    // =========================================================================
-    // 3D TORCH FLAME, BLADE LINE, DRIPS & STEAM PARTICLES
-    // =========================================================================
-    // Soft volumetric culinary torch glow sprites (no flat geometric triangle!)
+    // Soft volumetric culinary torch glow sprites
     const torchFlameGroup = new THREE.Group()
     torchFlameGroup.visible = false
     const outerFlame = new THREE.Sprite(
@@ -634,7 +781,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
     torchFlameGroup.add(outerFlame, innerFlame)
     scene.add(torchFlameGroup)
 
-    // Knife slash visual line in 3D space
     const bladeGeo = new THREE.BufferGeometry().setFromPoints([
       new THREE.Vector3(),
       new THREE.Vector3(),
@@ -660,7 +806,7 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
           roughness: 0.12,
           clearcoat: 1.0,
           transparent: true,
-          opacity: 0.9,
+          opacity: 0.92,
         })
       )
       m.position.copy(pos)
@@ -716,15 +862,12 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
     let currentTool: JellyTool = 'hand'
     let currentFlavor: FlavorPreset = 'rainbow'
 
-    // Slice state (world-space clipping plane synced dynamically with each separated half!)
     let splitDist = 0
     let splitVel = 0
     let healTimer = 0
-    let basePlaneConst = 0
     const cutNormal = new THREE.Vector3(1, 0, 0)
-    const cutWorldPoint = new THREE.Vector3(0, 0.32, 0)
+    const cutLocalPoint = new THREE.Vector3(0, 0, 0)
 
-    // Pointer / Raycasting state
     const raycaster = new THREE.Raycaster()
     const ndc = new THREE.Vector2()
     const dragPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0)
@@ -767,10 +910,31 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
       }
     }
 
+    const syncClipPlanesAndCaps = () => {
+      // Align world-space clip planes & stencil cross-section caps cleanly with BOTH halves
+      const rootPos = jellyRoot.position
+      const ptA = rootPos.clone().add(cutLocalPoint).addScaledVector(cutNormal, splitDist)
+      const ptB = rootPos.clone().add(cutLocalPoint).addScaledVector(cutNormal, -splitDist)
+
+      clipPlaneA.set(cutNormal, -ptA.dot(cutNormal))
+      const negN = cutNormal.clone().negate()
+      clipPlaneB.set(negN, -ptB.dot(negN))
+
+      // Position Cap A flush on Half A's cut plane (facing toward -cutNormal / open gap)
+      capMeshA.position.copy(ptA)
+      capMeshA.lookAt(ptA.clone().sub(cutNormal))
+
+      // Position Cap B flush on Half B's cut plane (facing toward +cutNormal / open gap)
+      capMeshB.position.copy(ptB)
+      capMeshB.lookAt(ptB.clone().add(cutNormal))
+
+      shaderUniforms.uHalfOffsetA.value.copy(cutNormal).multiplyScalar(splitDist)
+      shaderUniforms.uHalfOffsetB.value.copy(cutNormal).multiplyScalar(-splitDist)
+    }
+
     const performSlice = (startW: THREE.Vector3, endW: THREE.Vector3) => {
       const dir = new THREE.Vector3().subVectors(endW, startW)
-      if (dir.length() < 0.45) return
-      // Cut normal perpendicular to slash direction in camera XY plane
+      if (dir.length() < 0.42) return
       const camDir = new THREE.Vector3()
       camera.getWorldDirection(camDir)
       const nrm = new THREE.Vector3().crossVectors(dir, camDir).normalize()
@@ -778,27 +942,28 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
 
       cutNormal.copy(nrm)
       const midWorld = startW.clone().add(endW).multiplyScalar(0.5)
-      cutWorldPoint.copy(midWorld)
-      basePlaneConst = -midWorld.dot(cutNormal)
+      cutLocalPoint.copy(midWorld).sub(jellyRoot.position)
+      // Clamp cut point near head core so slices always bisect cleanly
+      cutLocalPoint.clampLength(0, 0.45)
 
-      clipPlaneA.set(cutNormal.clone(), basePlaneConst)
-      clipPlaneB.set(cutNormal.clone().negate(), -basePlaneConst)
       if (meshB) meshB.visible = true
+      if (stencilGroupA) stencilGroupA.visible = true
+      if (stencilGroupB) stencilGroupB.visible = true
+      capMeshA.visible = true
+      capMeshB.visible = true
 
-      splitVel = 0.14
-      healTimer = 2.6
+      splitVel = 0.145
+      healTimer = 2.8
       setSlicedState(true)
       setSliceCount((c) => c + 1)
+      syncClipPlanesAndCaps()
 
-      // Vigorous gelatinous recoil ripple
-      const midLocal = midWorld.clone().sub(jellyRoot.position)
       exciteJellyRipple(
-        midLocal,
-        new THREE.Vector3(cutNormal.x * 0.14, 0.09, 0.06),
+        cutLocalPoint,
+        new THREE.Vector3(cutNormal.x * 0.14, 0.09, 0.05),
         1.15
       )
 
-      // Burst glossy rainbow droplets along the cut!
       const pal = FLAVOR_PALETTES[currentFlavor]
       for (let i = 0; i < 14; i++) {
         const t = i / 13
@@ -809,7 +974,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
         spawnDrip(p, pal[i % pal.length], true)
       }
 
-      // Scatter nearby gummy bears slightly from the shockwave!
       bears.forEach((b) => {
         b.vy = Math.max(b.vy, 0.07 + Math.random() * 0.05)
         b.squashVel -= 0.18
@@ -825,7 +989,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
       updateNdc(e)
       raycaster.setFromCamera(ndc, camera)
 
-      // Check face hit
       const faceTargets: THREE.Object3D[] = []
       if (meshA) faceTargets.push(meshA)
       if (meshB && meshB.visible) faceTargets.push(meshB)
@@ -857,7 +1020,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
         return
       }
 
-      // HAND TOOL: check face first, then gummy bears, then background orbit!
       if (faceHits.length > 0) {
         draggingFace = true
         const hitPt = faceHits[0].point
@@ -867,13 +1029,11 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
           camera.getWorldDirection(new THREE.Vector3()).negate(),
           hitPt
         )
-        // Quick tap poke impulse
         exciteJellyRipple(grabLocalCenter, new THREE.Vector3(0, -0.02, -0.085), 0.55)
         dom.setPointerCapture(e.pointerId)
         return
       }
 
-      // Check Gummy Bears hit!
       const bearGroups = bears.map((b) => b.group)
       const bearHits = raycaster.intersectObjects(bearGroups, true)
       if (bearHits.length > 0) {
@@ -882,7 +1042,7 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
         const found = bears.find((b) => b.group === obj)
         if (found) {
           grabbingBear = found
-          found.squashVel = -0.22 // juicy squish on grab!
+          found.squashVel = -0.22
           lastDragWorld.copy(bearHits[0].point)
           dragPlane.setFromNormalAndCoplanarPoint(
             new THREE.Vector3(0, 1, 0),
@@ -893,7 +1053,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
         }
       }
 
-      // Otherwise drag background to smoothly orbit studio camera
       orbitingBg = true
       dom.setPointerCapture(e.pointerId)
     }
@@ -931,7 +1090,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
         if (raycaster.ray.intersectPlane(dragPlane, tmpHit)) {
           const delta = tmpHit.clone().sub(lastDragWorld)
           lastDragWorld.copy(tmpHit)
-          // Local elastic stretch pulling the grabbed region of the jelly face!
           exciteJellyRipple(
             grabLocalCenter,
             new THREE.Vector3(delta.x * 0.42, delta.y * 0.42, delta.z * 0.35),
@@ -962,8 +1120,9 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
         const dy = e.clientY - prevClientY
         prevClientX = e.clientX
         prevClientY = e.clientY
-        camBase.az = Math.max(-0.95, Math.min(0.95, camBase.az - dx * 0.0055))
-        camBase.el = Math.max(0.06, Math.min(0.68, camBase.el + dy * 0.0045))
+        // Full 360° orbit now possible because the head is a 100% solid full cranium!
+        camBase.az -= dx * 0.006
+        camBase.el = Math.max(0.05, Math.min(0.75, camBase.el + dy * 0.0045))
       }
     }
 
@@ -988,7 +1147,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
     dom.addEventListener('pointerup', onPointerUp)
     dom.addEventListener('pointercancel', onPointerUp)
 
-    // Expose imperative controls to React toolbar
     apiRef.current = {
       setTool: (t: JellyTool) => {
         currentTool = t
@@ -1008,14 +1166,14 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
           const hex = pal[idx % pal.length]
           b.color.setHex(hex)
           b.mat.color.setHex(hex)
-          b.mat.emissive.setHex(hex).multiplyScalar(0.14)
+          b.mat.attenuationColor.setHex(hex)
+          b.mat.emissive.setHex(hex).multiplyScalar(0.08)
           ;(b.shadow.material as THREE.MeshBasicMaterial).color.setHex(hex)
         })
       },
       pourBears: () => {
         const pal = FLAVOR_PALETTES[currentFlavor]
-        const addN = 5
-        for (let i = 0; i < addN; i++) {
+        for (let i = 0; i < 5; i++) {
           if (bears.length >= 28) {
             const old = bears.shift()!
             bearRoot.remove(old.group)
@@ -1024,7 +1182,7 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
             ;(old.shadow.material as THREE.Material).dispose()
           }
           const angle = Math.random() * Math.PI * 2
-          const rad = 1.65 + Math.random() * 1.4
+          const rad = 1.7 + Math.random() * 1.4
           spawnBear(
             Math.cos(angle) * rad * 1.15,
             2.1 + Math.random() * 1.4,
@@ -1041,6 +1199,10 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
         clipPlaneA.constant = 100
         clipPlaneB.constant = 100
         if (meshB) meshB.visible = false
+        if (stencilGroupA) stencilGroupA.visible = false
+        if (stencilGroupB) stencilGroupB.visible = false
+        capMeshA.visible = false
+        capMeshB.visible = false
         halfAGroup.position.set(0, 0, 0)
         halfBGroup.position.set(0, 0, 0)
         setSlicedState(false)
@@ -1052,7 +1214,7 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
           heatArr.fill(0)
         }
         camBase.az = 0
-        camBase.el = 0.24
+        camBase.el = 0.22
         scatterInitialBears(currentFlavor)
       },
     }
@@ -1069,9 +1231,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
     const ro = new ResizeObserver(handleResize)
     ro.observe(container)
 
-    // =========================================================================
-    // MAIN 60–120 FPS PHYSICS & RENDER LOOP
-    // =========================================================================
     let animId = 0
     const clock = new THREE.Clock()
     let uiTick = 0
@@ -1082,28 +1241,29 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
       const t = clock.elapsedTime
       shaderUniforms.uTime.value = t
 
-      // Smooth camera orbit damping
       camCur.az += (camBase.az - camCur.az) * 0.08
       camCur.el += (camBase.el - camCur.el) * 0.08
       updateCamera()
 
-      // Gentle breathing wobble on central jelly face
-      jellyRoot.position.y = 0.32 + Math.sin(t * 1.65) * 0.045
-      jellyRoot.rotation.y = Math.sin(t * 0.45) * 0.14
+      // Gentle vertical float (pause rotation while sliced so stencil caps align 100% flush!)
+      const rootY = 0.28 + Math.sin(t * 1.55) * 0.04
+      jellyRoot.position.y = rootY
+      shaderUniforms.uRootY.value = rootY
+      if (splitDist < 0.004 && healTimer <= 0) {
+        jellyRoot.rotation.y += (Math.sin(t * 0.45) * 0.14 - jellyRoot.rotation.y) * 0.08
+      } else {
+        jellyRoot.rotation.y += (0 - jellyRoot.rotation.y) * 0.18
+      }
 
-      // 1. Update slice separation & sync world-space clipping planes WITH each moving half!
+      // 1. Update solid 3D slice separation + stencil caps + magnetic healing
       if (healTimer > 0) {
         healTimer -= dt
         splitDist += splitVel
         splitVel *= 0.89
-        splitDist = Math.min(0.72, Math.max(0, splitDist))
+        splitDist = Math.min(0.75, Math.max(0, splitDist))
         halfAGroup.position.copy(cutNormal).multiplyScalar(splitDist)
         halfBGroup.position.copy(cutNormal).multiplyScalar(-splitDist)
-        // Track moving half in world space so cut seam stays 100% locked to each half
-        const ptA = cutWorldPoint.clone().addScaledVector(cutNormal, splitDist)
-        const ptB = cutWorldPoint.clone().addScaledVector(cutNormal, -splitDist)
-        clipPlaneA.set(cutNormal, -ptA.dot(cutNormal))
-        clipPlaneB.set(cutNormal.clone().negate(), ptB.dot(cutNormal))
+        syncClipPlanesAndCaps()
       } else if (splitDist > 0.004 || Math.abs(splitVel) > 0.002) {
         const pull = -splitDist * 0.072
         splitVel = (splitVel + pull) * 0.84
@@ -1116,20 +1276,20 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
           clipPlaneA.constant = 100
           clipPlaneB.constant = 100
           if (meshB) meshB.visible = false
+          if (stencilGroupA) stencilGroupA.visible = false
+          if (stencilGroupB) stencilGroupB.visible = false
+          capMeshA.visible = false
+          capMeshB.visible = false
           setSlicedState(false)
-          // Juicy fuse wobble across whole face!
           exciteJellyRipple(new THREE.Vector3(0, 0, 0.2), new THREE.Vector3(0, 0.09, 0.05), 1.45)
         } else {
           halfAGroup.position.copy(cutNormal).multiplyScalar(splitDist)
           halfBGroup.position.copy(cutNormal).multiplyScalar(-splitDist)
-          const ptA = cutWorldPoint.clone().addScaledVector(cutNormal, splitDist)
-          const ptB = cutWorldPoint.clone().addScaledVector(cutNormal, -splitDist)
-          clipPlaneA.set(cutNormal, -ptA.dot(cutNormal))
-          clipPlaneB.set(cutNormal.clone().negate(), ptB.dot(cutNormal))
+          syncClipPlanesAndCaps()
         }
       }
 
-      // 2. Update Torch flame, local thermal field, melting droop & steam!
+      // 2. Torch flame & thermal field
       torchFlameGroup.visible = torchActive
       torchLight.intensity += ((torchActive ? 8.5 : 0) - torchLight.intensity) * 0.22
       if (torchActive) {
@@ -1146,10 +1306,9 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
             const dy = basePos[i * 3 + 1] - localTorch.y
             const dz = basePos[i * 3 + 2] - localTorch.z
             const dSq = dx * dx + dy * dy + dz * dz
-            if (dSq < 0.42) {
-              const w = Math.exp(-dSq * 6.5)
+            if (dSq < 0.45) {
+              const w = Math.exp(-dSq * 6.0)
               heatArr[i] = Math.min(1.0, heatArr[i] + w * dt * 1.45)
-              // Soft thermal sag downward!
               velPos[i * 3 + 1] -= w * 0.0085
             }
           }
@@ -1170,7 +1329,7 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
         }
       }
 
-      // 3. Per-vertex soft-body spring-mass integration + gradual cooling
+      // 3. Soft-body vertex spring integration
       if (jellyGeo && basePos && dispPos && velPos && heatArr) {
         const posAttr = jellyGeo.attributes.position as THREE.BufferAttribute
         const arr = posAttr.array as Float32Array
@@ -1184,16 +1343,13 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
 
         for (let i = 0; i < n; i++) {
           const i3 = i * 3
-          // Cool down slowly
           if (heatArr[i] > 0.001) {
             heatArr[i] = Math.max(0, heatArr[i] - dt * 0.12)
             if (heatArr[i] > maxHeat) maxHeat = heatArr[i]
             activeMotion = true
           }
 
-          // Heated jelly sags downward slightly before springing back when cool
           const sagTargetY = -heatArr[i] * 0.16
-
           const fx = -dispPos[i3] * kSpring
           const fy = (sagTargetY - dispPos[i3 + 1]) * kSpring
           const fz = -dispPos[i3 + 2] * kSpring
@@ -1206,7 +1362,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
           dispPos[i3 + 1] += velPos[i3 + 1]
           dispPos[i3 + 2] += velPos[i3 + 2]
 
-          // Clamp extreme displacement so mesh stays clean & juicy
           const mag = Math.hypot(dispPos[i3], dispPos[i3 + 1], dispPos[i3 + 2])
           if (mag > 0.45) {
             const s = 0.45 / mag
@@ -1234,11 +1389,11 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
         }
       }
 
-      // 4. Update scattered Rainbow Gummy Bears (gravity, bouncy squash-and-stretch, collisions, cute hops!)
+      // 4. Scattered Gummy Bears physics
       for (let i = 0; i < bears.length; i++) {
         const b = bears[i]
         if (b !== grabbingBear) {
-          b.vy -= 0.0075 // gravity
+          b.vy -= 0.0075
           b.x += b.vx
           b.y += b.vy
           b.z += b.vz
@@ -1247,7 +1402,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
           b.rotY += b.vRotY
           b.vRotY *= 0.93
 
-          // Floor impact bounce + juicy pancake squash!
           if (b.y <= FLOOR_Y) {
             b.y = FLOOR_Y
             if (b.vy < -0.025) {
@@ -1258,7 +1412,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
             }
           }
 
-          // Soft arena bounds
           if (Math.abs(b.x) > 4.6) {
             b.x = Math.sign(b.x) * 4.6
             b.vx *= -0.6
@@ -1268,7 +1421,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
             b.vz *= -0.6
           }
 
-          // Cute autonomous mini-hop!
           b.hopTimer -= dt
           if (b.hopTimer <= 0 && b.y <= FLOOR_Y + 0.01) {
             b.hopTimer = 3.2 + Math.random() * 5.5
@@ -1278,7 +1430,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
           }
         }
 
-        // Bear-to-bear soft elastic repulsion
         for (let j = i + 1; j < bears.length; j++) {
           const o = bears[j]
           const dx = o.x - b.x
@@ -1298,7 +1449,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
           }
         }
 
-        // Springy squash & stretch
         b.squashVel = (b.squashVel - b.squash * 0.16) * 0.82
         b.squash = Math.max(-0.32, Math.min(0.42, b.squash + b.squashVel))
         const sy = b.scaleBase * (1 - b.squash)
@@ -1308,7 +1458,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
         b.group.rotation.y = b.rotY
         b.group.scale.set(sxz, sy, sxz)
 
-        // Colored caustic shadow tracks directly underneath bear
         const heightLift = Math.max(0, b.y - FLOOR_Y)
         const sScale = Math.max(0.45, 1 - heightLift * 0.28)
         b.shadow.position.set(b.x, FLOOR_Y + 0.012, b.z)
@@ -1319,7 +1468,7 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
         )
       }
 
-      // 5. Update falling melted / sliced jelly drips
+      // 5. Drips & Steam
       for (let i = drips.length - 1; i >= 0; i--) {
         const d = drips[i]
         d.life -= dt
@@ -1342,7 +1491,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
         }
       }
 
-      // 6. Update rising torch steam puffs
       for (let i = steamPuffs.length - 1; i >= 0; i--) {
         const sp = steamPuffs[i]
         sp.life -= dt / sp.maxLife
@@ -1375,7 +1523,9 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
       jellyGeo?.dispose()
       jellyMatA.dispose()
       jellyMatB.dispose()
-      normalTex.dispose()
+      capPlaneGeo.dispose()
+      capMatA.dispose()
+      capMatB.dispose()
       glowTex.dispose()
       floorMat.dispose()
       faceShadowMat.dispose()
@@ -1392,7 +1542,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
       id="jelly-studio"
       className="relative h-screen min-h-[700px] w-full overflow-hidden bg-[#f3f5f9] text-[#0b111b] border-t border-slate-200/80 select-none"
     >
-      {/* Full-Bleed Standalone 3D WebGL Rainbow Jelly & Gummy Bear Canvas */}
       {webglError ? (
         <div className="flex h-full w-full items-center justify-center font-mono text-sm text-slate-500">
           3D Rainbow Jelly Studio (WebGL unavailable)
@@ -1401,17 +1550,19 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
         <div
           ref={mountRef}
           className={`absolute inset-0 h-full w-full ${
-            tool === 'knife' || tool === 'torch' ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'
+            tool === 'knife' || tool === 'torch'
+              ? 'cursor-crosshair'
+              : 'cursor-grab active:cursor-grabbing'
           }`}
-          aria-label="3D Rainbow Jelly Face and Gummy Bears Physics Studio"
+          aria-label="3D Solid Rainbow Jelly Head and Gummy Bears Physics Studio"
         />
       )}
 
-      {/* Editorial Top-Left Overlay (Pokeable / Gummy Bears Gallery Feel) */}
+      {/* Editorial Top-Left Overlay */}
       <div className="pointer-events-none absolute top-24 left-5 sm:left-10 z-20 max-w-md">
         <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[#0e7aad] mb-2">
           <Sparkles className="h-3 w-3" />
-          <span>{lang === 'en' ? '02 / INTERACTIVE SOFT-BODY STUDIO' : '02 / 独立整屏软体果冻交互实验室'}</span>
+          <span>{lang === 'en' ? '02 / INTERACTIVE SOFT-BODY STUDIO' : '02 / 独立整屏实心果冻交互实验室'}</span>
         </div>
         <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-[#0b111b] leading-[1.05]">
           {lang === 'en' ? (
@@ -1426,8 +1577,8 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
         </h2>
         <p className="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed max-w-sm">
           {lang === 'en'
-            ? 'Grab & stretch my 3D face scan, slice it into wobbling rainbow halves, sear it with a torch, or toss the translucent gummy bears around the studio floor.'
-            : '用我的 3D 脸模打造的六层透光彩虹果冻：可直接拖拽揉捏、挥刀切开复原、火焰炙烤融化，也能拨动抛掷地面洒落的彩虹软糖小熊。'}
+            ? 'Reconstructed as a watertight solid 3D head—drag & stretch it, slice open a solid 6-layer rainbow cross-section, sear it with a torch, or orbit 360° & toss gummy bears.'
+            : '自动补全为实心 360° 完整头雕：支持揉捏拉伸、挥刀切开实心六层彩虹断面、火焰炙烤融化，还可 360° 环绕观察并抛掷四周的彩虹软糖小熊。'}
         </p>
       </div>
 
@@ -1516,7 +1667,11 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
             >
               <Icon className="h-3.5 w-3.5" />
               <span>{t.label}</span>
-              <span className={`hidden sm:inline font-mono text-[10px] ${active ? 'opacity-65' : 'text-slate-400'}`}>
+              <span
+                className={`hidden sm:inline font-mono text-[10px] ${
+                  active ? 'opacity-65' : 'text-slate-400'
+                }`}
+              >
                 [{t.keyNum}]
               </span>
             </button>
