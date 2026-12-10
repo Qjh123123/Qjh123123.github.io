@@ -24,7 +24,7 @@ import { ProjectCard } from './components/ProjectCard'
 import { ProjectModal } from './components/ProjectModal'
 import { VisualCompareInspector } from './components/VisualCompareInspector'
 import { EngineeringStepper } from './components/EngineeringStepper'
-import { InteractivePlayground } from './components/InteractivePlayground'
+import { RainbowJellyStudio } from './components/RainbowJellyStudio'
 import { CommandPalette } from './components/CommandPalette'
 import { ScrambleText } from './components/ScrambleText'
 import { MarqueeTicker } from './components/MarqueeTicker'
@@ -53,7 +53,7 @@ const MARQUEE_ITEMS_ZH = [
 const SECTIONS = [
   { id: 'top', label: { en: 'Overview', zh: '首页' } },
   { id: 'works', label: { en: 'Selected Works', zh: '精选作品' } },
-  { id: 'playground', label: { en: 'Playground', zh: '互动游乐场' } },
+  { id: 'jelly-studio', label: { en: 'Rainbow Jelly', zh: '彩虹果冻' } },
   { id: 'inspector', label: { en: 'Visual Inspector', zh: '实机对比' } },
   { id: 'architecture', label: { en: 'Systems', zh: '系统架构' } },
   { id: 'experience', label: { en: 'Experience', zh: '履历与能力' } },
@@ -117,7 +117,10 @@ export default function App() {
     setTimeout(() => setCopiedEmail(false), 1800)
   }
 
-  const isLightSection = activeSection === 'works' || activeSection === 'experience'
+  const isLightSection =
+    activeSection === 'works' ||
+    activeSection === 'jelly-studio' ||
+    activeSection === 'experience'
 
   return (
     <div className="min-h-screen bg-[#05070a] text-[#f3f6fa] relative overflow-x-hidden">
@@ -172,7 +175,7 @@ export default function App() {
           <nav className="hidden md:flex items-center gap-1 text-[13px] font-medium text-slate-300">
             {[
               { id: 'works', label: lang === 'en' ? 'Works' : '作品' },
-              { id: 'playground', label: lang === 'en' ? 'Playground' : '互动实验' },
+              { id: 'jelly-studio', label: lang === 'en' ? 'Jelly Lab' : '彩虹果冻' },
               { id: 'inspector', label: lang === 'en' ? 'Inspector' : '实机对比' },
               { id: 'experience', label: lang === 'en' ? 'Experience' : '履历' },
               { id: 'contact', label: lang === 'en' ? 'Contact' : '联系' },
@@ -319,11 +322,11 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => scrollToSection('playground')}
+                  onClick={() => scrollToSection('jelly-studio')}
                   className="text-slate-300 hover:text-white transition-colors cursor-pointer"
                 >
                   <ScrambleText
-                    text={lang === 'en' ? 'INTERACTIVE PLAYGROUND ⟶' : '体验物理与魔法沙盒 ⟶'}
+                    text={lang === 'en' ? '3D RAINBOW JELLY LAB ⟶' : '进入 3D 彩虹果冻实验室 ⟶'}
                   />
                 </button>
               </div>
@@ -415,9 +418,9 @@ export default function App() {
       </section>
 
       {/* ====================================================================
-          02 / INTERACTIVE PLAYGROUND (JELLY SLICE · GESTURE MAGIC · FLUID)
+          02 / STANDALONE 100VH 3D RAINBOW JELLY FACE & GUMMY BEARS STUDIO
          ==================================================================== */}
-      <InteractivePlayground lang={lang} />
+      <RainbowJellyStudio lang={lang} />
 
       {/* ====================================================================
           03 / RIGX-STYLE INTERACTIVE BEFORE/AFTER VISUAL INSPECTOR (DARK)

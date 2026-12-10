@@ -94,13 +94,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  onJumpToSection('playground')
+                  onJumpToSection('jelly-studio')
                   onClose()
                 }}
                 className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-slate-200 hover:bg-white/8 cursor-pointer"
               >
                 <Sparkles className="h-3.5 w-3.5 text-sky-400" />
-                <span>{lang === 'en' ? 'Interactive Playground (Jelly & Magic)' : '互动游乐场（果冻切开 / 手势魔法）'}</span>
+                <span>{lang === 'en' ? '3D Rainbow Jelly & Gummy Bears' : '3D 彩虹果冻人脸与软糖小熊'}</span>
               </button>
               <button
                 type="button"
