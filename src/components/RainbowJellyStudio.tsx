@@ -753,9 +753,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
     let draggingFace = false
     let draggingPiece: JellyPiece | null = null
     let grabbingBear: BearPhysics | null = null
-    let orbitingBg = false
-    let prevClientX = 0
-    let prevClientY = 0
     let grabLocalCenter = new THREE.Vector3()
     let torchActive = false
     let torchWorldPos = new THREE.Vector3()
@@ -998,8 +995,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
 
     const onPointerDown = (e: PointerEvent) => {
       isDown = true
-      prevClientX = e.clientX
-      prevClientY = e.clientY
       updateNdc(e)
       raycaster.setFromCamera(ndc, camera)
 
@@ -1080,9 +1075,7 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
           return
         }
       }
-
-      orbitingBg = true
-      dom.setPointerCapture(e.pointerId)
+      // Locked front studio camera: dragging empty background never orbits behind the head
     }
 
     const onPointerMove = (e: PointerEvent) => {
@@ -1155,15 +1148,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
         }
         return
       }
-
-      if (orbitingBg) {
-        const dx = e.clientX - prevClientX
-        const dy = e.clientY - prevClientY
-        prevClientX = e.clientX
-        prevClientY = e.clientY
-        camBase.az -= dx * 0.006
-        camBase.el = Math.max(0.05, Math.min(0.75, camBase.el + dy * 0.0045))
-      }
     }
 
     const onPointerUp = (e: PointerEvent) => {
@@ -1177,7 +1161,6 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
       draggingFace = false
       draggingPiece = null
       grabbingBear = null
-      orbitingBg = false
       torchActive = false
       if (dom.hasPointerCapture(e.pointerId)) dom.releasePointerCapture(e.pointerId)
     }
@@ -1710,8 +1693,8 @@ export const RainbowJellyStudio: React.FC<RainbowJellyStudioProps> = ({ lang }) 
         </h2>
         <p className="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed max-w-sm">
           {lang === 'en'
-            ? 'Watertight solid 3D head—slice directly across it repeatedly into up to 12 solid rainbow chunks (snaps back swiftly once you stop), poke, sear with a torch, or orbit 360°.'
-            : '实心 360° 完整头雕：划过头模即可连续切分成多块实心六层彩虹果冻（停手后自动快速回弹复原），支持揉捏、炙烤与抛掷四周小熊。'}
+            ? 'Watertight solid 3D head—drag & stretch the face, slice directly across it repeatedly into up to 12 solid rainbow chunks (snaps back swiftly once you stop), sear with a torch, or toss gummy bears.'
+            : '实心 3D 果冻头雕：直接揉捏拉伸脸部、挥刀连续切分成多块实心六层彩虹果冻（停手后自动快速回弹复原），也支持火焰炙烤与抛掷四周小熊。'}
         </p>
       </div>
 
