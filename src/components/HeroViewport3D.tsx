@@ -13,6 +13,7 @@ interface MorphData {
   browDelta: Float32Array
   puckerDelta: Float32Array
   blinkDelta: Float32Array
+  activeIndices: Int32Array
 }
 
 // Smooth Gaussian helper for anatomical facial region weights
@@ -129,7 +130,32 @@ function buildProceduralMorphs(
     blinkDelta[i * 3 + 2] = wEye * 0.005 * amp
   }
 
-  return { geometry, basePos, smileDelta, browDelta, puckerDelta, blinkDelta }
+  const activeIdxList: number[] = []
+  for (let i = 0; i < count; i++) {
+    const i3 = i * 3
+    if (
+      Math.abs(smileDelta[i3]) +
+        Math.abs(smileDelta[i3 + 1]) +
+        Math.abs(smileDelta[i3 + 2]) +
+        Math.abs(browDelta[i3 + 1]) +
+        Math.abs(puckerDelta[i3]) +
+        Math.abs(puckerDelta[i3 + 2]) +
+        Math.abs(blinkDelta[i3 + 1]) >
+      1e-6
+    ) {
+      activeIdxList.push(i)
+    }
+  }
+
+  return {
+    geometry,
+    basePos,
+    smileDelta,
+    browDelta,
+    puckerDelta,
+    blinkDelta,
+    activeIndices: new Int32Array(activeIdxList),
+  }
 }
 
 export const HeroViewport3D: React.FC<HeroViewport3DProps> = ({ className = '' }) => {
@@ -154,7 +180,7 @@ export const HeroViewport3D: React.FC<HeroViewport3DProps> = ({ className = '' }
 
     const width = container.clientWidth || 720
     const height = container.clientHeight || 560
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
     renderer.setSize(width, height)
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.22
@@ -410,9 +436,44 @@ export const HeroViewport3D: React.FC<HeroViewport3DProps> = ({ className = '' }
     }
 
     let animId = 0
+    let isHeroVisible = true
+    let isTabVisible = !document.hidden
+    let isLoopRunning = false
+    let morphFrame = 0
+    let wasDeforming = false
     const clock = new THREE.Clock()
 
+    const startLoop = () => {
+      if (isDisposed || isLoopRunning || !isHeroVisible || !isTabVisible) return
+      isLoopRunning = true
+      animId = requestAnimationFrame(animate)
+    }
+
+    const stopLoop = () => {
+      if (!isLoopRunning) return
+      isLoopRunning = false
+      cancelAnimationFrame(animId)
+    }
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        isHeroVisible = entries[0]?.isIntersecting ?? false
+        if (isHeroVisible) startLoop()
+        else stopLoop()
+      },
+      { rootMargin: '80px 0px' }
+    )
+    io.observe(container)
+
+    const onVisibilityChange = () => {
+      isTabVisible = !document.hidden
+      if (isTabVisible) startLoop()
+      else stopLoop()
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+
     const animate = () => {
+      if (!isLoopRunning || isDisposed) return
       animId = requestAnimationFrame(animate)
       const t = clock.getElapsedTime()
 
@@ -437,7 +498,7 @@ export const HeroViewport3D: React.FC<HeroViewport3DProps> = ({ className = '' }
       pointerLight.position.x += (targetLX - pointerLight.position.x) * 0.06
       pointerLight.position.y += (targetLY - pointerLight.position.y) * 0.06
 
-      // Autonomous periodic facial micro-expressions
+      // Autonomous periodic facial micro-expressions (sparse active vertices only!)
       const exprCycle = t % 14.0
       const wSmile = pulse(exprCycle, 3.2, 2.2) * 0.9
       const wBrow = pulse(exprCycle, 7.6, 1.8) * 0.85
@@ -446,7 +507,9 @@ export const HeroViewport3D: React.FC<HeroViewport3DProps> = ({ className = '' }
       const wBlink = pulse(blinkCycle, 4.3, 0.18)
 
       const hasDeform = wSmile + wBrow + wPucker + wBlink > 0.002
-      if (morphMeshes.length > 0 && (hasDeform || t < 0.2)) {
+      if (morphMeshes.length > 0 && (hasDeform || wasDeforming)) {
+        wasDeforming = hasDeform
+        morphFrame++
         for (const md of morphMeshes) {
           const posAttr = md.geometry.attributes.position as THREE.BufferAttribute
           const arr = posAttr.array as Float32Array
@@ -455,22 +518,39 @@ export const HeroViewport3D: React.FC<HeroViewport3DProps> = ({ className = '' }
           const br = md.browDelta
           const pk = md.puckerDelta
           const bl = md.blinkDelta
-          const n = arr.length
-          for (let i = 0; i < n; i++) {
-            arr[i] = base[i] + sm[i] * wSmile + br[i] * wBrow + pk[i] * wPucker + bl[i] * wBlink
+          const idxs = md.activeIndices
+          for (let k = 0; k < idxs.length; k++) {
+            const i3 = idxs[k] * 3
+            arr[i3] = base[i3] + sm[i3] * wSmile + br[i3] * wBrow + pk[i3] * wPucker + bl[i3] * wBlink
+            arr[i3 + 1] =
+              base[i3 + 1] +
+              sm[i3 + 1] * wSmile +
+              br[i3 + 1] * wBrow +
+              pk[i3 + 1] * wPucker +
+              bl[i3 + 1] * wBlink
+            arr[i3 + 2] =
+              base[i3 + 2] +
+              sm[i3 + 2] * wSmile +
+              br[i3 + 2] * wBrow +
+              pk[i3 + 2] * wPucker +
+              bl[i3 + 2] * wBlink
           }
           posAttr.needsUpdate = true
-          md.geometry.computeVertexNormals()
+          if (!hasDeform || morphFrame % 2 === 0) {
+            md.geometry.computeVertexNormals()
+          }
         }
       }
 
       renderer.render(scene, camera)
     }
-    animate()
+    startLoop()
 
     return () => {
       isDisposed = true
-      cancelAnimationFrame(animId)
+      stopLoop()
+      io.disconnect()
+      document.removeEventListener('visibilitychange', onVisibilityChange)
       ro.disconnect()
       window.removeEventListener('pointermove', onPointerMove)
       document.documentElement.removeEventListener('mouseleave', resetPointerGaze)
